@@ -1,0 +1,256 @@
+{
+  "default_lang": "en",
+  "repo": "bytedance/Invariant-kernel",
+  "pr_label": { "en": "PR #14", "zh": "PR #14" },
+  "pr_url": "https://github.com/bytedance/Invariant-kernel/pull/14",
+  "branch": "czy/docker-quickstart",
+  "date": "2026-12-30",
+  "badge": { "en": "Ready for Review", "zh": "待审阅" },
+  "badge_style": "info",
+  "index_href": "./index.html",
+  "title": {
+    "en": "Support multi-arch setup: Dockerfile, vLLM source build, and aarch64",
+    "zh": "支持多架构环境配置：薄壳 Dockerfile、vLLM 源码编与 aarch64"
+  },
+  "subtitle": {
+    "en": "Enables building vLLM from source on CUDA 13.0 / aarch64 hosts via a 63-line thin-shell Dockerfile without touching `uv.lock` or `src/`.",
+    "zh": "不动 `uv.lock` 与 `src/`，通过 63 行薄壳 Dockerfile 打通 CUDA 13.0 驱动与 aarch64 环境的 vLLM 源码编和复用。"
+  },
+  "summary_cards": [
+    {
+      "title": { "en": "Background", "zh": "背景" },
+      "color": "gray",
+      "items": [
+        {
+          "en": "Cluster drivers and CPU architectures vary; some hosts (e.g., drivers capped at CUDA 13.0) cannot use prebuilt vLLM wheels.",
+          "zh": "集群驱动与架构不一，部分环境（如驱动只支持到 CUDA 13.0）无法直接用预编 vLLM，需本地源码编译。"
+        },
+        {
+          "en": "Source builds previously tripped over `verl`'s top-level `scripts/` shadowing DeepGEMM, and `aarch64` wheel lookup was missing.",
+          "zh": "旧源码编流程会因 `verl` 顶层 `scripts/` 遮蔽 DeepGEMM 而中断，且缺少 `aarch64` 包查找。"
+        }
+      ]
+    },
+    {
+      "title": { "en": "Design", "zh": "设计" },
+      "color": "purple",
+      "items": [
+        {
+          "en": "Keep `uv.lock` and `src/` untouched; all version pins remain managed by `tools/init_rl_node.sh`.",
+          "zh": "不动 `uv.lock` 与 `src/`，所有版本继续由 `tools/init_rl_node.sh` 统一管理。"
+        },
+        {
+          "en": "Add thin-shell `docker/Dockerfile` (default `nvidia/cuda:13.0.3`, supports `BASE_IMAGE` override & `COPY --from` reuse).",
+          "zh": "新增薄壳 `docker/Dockerfile`（默认 `nvidia/cuda:13.0.3`，支持换 `BASE_IMAGE` 或 `COPY --from` 复用）。"
+        },
+        {
+          "en": "Fix `build vLLM -> (build DeepGEMM -> install deferred verl)` flow and enable `aarch64` bootstrap.",
+          "zh": "修通 `自编 vLLM -> (自编 DeepGEMM -> 延后装回 verl)` 与 `aarch64` 支持。"
+        }
+      ]
+    },
+    {
+      "title": { "en": "Verification", "zh": "验证" },
+      "color": "blue",
+      "items": [
+        {
+          "en": "CPU unit tests (`test_prepare_vllm_release.py`): `10/10` passed; license header check `968/968` passed.",
+          "zh": "CPU 单测（`test_prepare_vllm_release.py`）`10/10` 通过；许可证头校验 `968/968` 通过。"
+        },
+        {
+          "en": "Real GPUs: source build and kernel/ViT/contract tests passed on `x86_64` (B200) and `aarch64` (GB300); H20/H100 in progress.",
+          "zh": "实卡：`x86_64`（B200 通过；H20/H100 验证中）与 `aarch64`（GB300 通过）源码编与实卡测试全过。"
+        }
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "kind": "svg",
+      "title": { "en": "Architecture & Build Flow", "zh": "架构与构建流程" },
+      "subtitle": { "en": "Single-source pinning + portable multi-stage reuse", "zh": "单一版本真源 + 多阶段复用" },
+      "svg_file": {
+        "en": "architecture_en.svg",
+        "zh": "architecture_zh.svg"
+      },
+      "caption": {
+        "en": "Switching the default base image to `nvidia/cuda:13.0.3` avoids PTX 9.1 incompatibility on R580 drivers while matching `torch+cu130`.",
+        "zh": "默认底座选 `nvidia/cuda:13.0.3`（对齐 `torch+cu130`），规避 R580 驱动上的 PTX 9.1 报错并兼容 R590+。"
+      }
+    },
+    {
+      "kind": "table",
+      "title": { "en": "Verification Matrix", "zh": "验证矩阵" },
+      "subtitle": { "en": "CPU contracts & real-GPU source-build checks", "zh": "CPU 单测与实卡源码编验证" },
+      "headers": [
+        { "en": "Target", "zh": "验证项" },
+        { "en": "Arch / GPU", "zh": "架构 / 卡型" },
+        { "en": "Status", "zh": "结果" },
+        { "en": "Evidence", "zh": "验证内容" }
+      ],
+      "rows": [
+        [
+          { "en": "Unit tests", "zh": "新增单测" },
+          { "en": "CPU", "zh": "CPU" },
+          { "status": { "en": "PASS", "zh": "通过" }, "style": "pass" },
+          { "en": "`tests/vllm/test_prepare_vllm_release.py` `10/10` (deferred `verl` + `scripts/` shadowing guard)", "zh": "`tests/vllm/test_prepare_vllm_release.py` `10/10`（延后装 `verl` + `scripts/` 拦截）" }
+        ],
+        [
+          { "en": "Repo hygiene", "zh": "仓库契约" },
+          { "en": "CPU", "zh": "CPU" },
+          { "status": { "en": "PASS", "zh": "通过" }, "style": "pass" },
+          { "en": "`apply_license_headers.py --check` (`968/968`), `bash -n tools/init_rl_node.sh`, doc links", "zh": "许可证头校验 `968/968`、`bash -n` 语法与文档链接全通过" }
+        ],
+        [
+          { "en": "Source build + GPU tests", "zh": "源码编 + 实卡" },
+          { "en": "x86_64 · B200", "zh": "x86_64 · B200" },
+          { "status": { "en": "PASS", "zh": "通过" }, "style": "pass" },
+          { "en": "Contracts `26/26`, FP8 MoE + DS-V4.1 MQA `55/55`, VLM ViT FA2 `3/3` (zero PTX errors)", "zh": "合约 `26/26`、FP8 MoE + DS-V4.1 MQA `55/55`、VLM ViT FA2 `3/3`（零 PTX 报错）" }
+        ],
+        [
+          { "en": "Source build + GPU tests", "zh": "源码编 + 实卡" },
+          { "en": "aarch64 · GB300", "zh": "aarch64 · GB300" },
+          { "status": { "en": "PASS", "zh": "通过" }, "style": "pass" },
+          { "en": "Contracts `26/26`, kernel suite `34 passed`, ViT FA2 `1 passed`", "zh": "合约 `26/26`、算子单测 `34 passed`、ViT FA2 `1 passed`" }
+        ],
+        [
+          { "en": "Hopper validation", "zh": "Hopper 验证" },
+          { "en": "x86_64 · H20 / H100", "zh": "x86_64 · H20 / H100" },
+          { "status": { "en": "IN PROGRESS", "zh": "验证中" }, "style": "wip" },
+          { "en": "Follow-up Hopper SM90 real-GPU validation in progress", "zh": "Hopper SM90 实卡验证进行中" }
+        ]
+      ]
+    }
+  ],
+  "tree": {
+    "root_name": "Invariant-kernel/",
+    "root_desc": {
+      "en": "Repo root (kernels, models, and uv.lock untouched)",
+      "zh": "仓库根目录（不碰算子、模型与依赖锁）"
+    },
+    "title": {
+      "en": "Interactive Diff Tree (7 files · +192/-9)",
+      "zh": "交互改动目录树（7 文件 · +192/-9）"
+    },
+    "subtitle": {
+      "en": "Click any file row to expand compact diff",
+      "zh": "点击任意文件行展开精简 Diff"
+    },
+    "footer_note": {
+      "en": "Click folder or file to expand · Blue +added / Coral -removed",
+      "zh": "点击目录或文件展开 · 蓝 +新增 / 珊瑚 -删除"
+    },
+    "categories": [
+      {
+        "id": "core",
+        "label": { "en": "Core Fix & Docker", "zh": "核心修复与镜像" },
+        "color": "purple",
+        "legend": { "en": "Purple = Core Fix & Docker", "zh": "紫 = 核心修复与镜像" }
+      },
+      {
+        "id": "sup",
+        "label": { "en": "Docs & Tests", "zh": "文档与测试" },
+        "color": "blue",
+        "legend": { "en": "Blue = Docs & Tests", "zh": "蓝 = 文档与测试" }
+      }
+    ],
+    "zero_change_notes": [
+      {
+        "name": "src/",
+        "badge": { "en": "0 diff", "zh": "0 改" },
+        "desc": { "en": "Kernels & models untouched", "zh": "算子与模型不动" }
+      },
+      {
+        "name": "uv.lock · patches/",
+        "badge": { "en": "0 diff", "zh": "0 改" },
+        "desc": { "en": "Pins & patches untouched", "zh": "版本锁与补丁不动" }
+      },
+      {
+        "name": "configs/ · experiments/",
+        "badge": { "en": "0 diff", "zh": "0 改" },
+        "desc": { "en": "Recipes untouched", "zh": "训推配方不动" }
+      }
+    ],
+    "default_open_dirs": [
+      "docker/",
+      "tools/",
+      "tools/release/",
+      "tests/",
+      "tests/vllm/",
+      "docs/"
+    ],
+    "dir_descs": {
+      "docker/": { "en": "Thin-shell multi-arch container entry", "zh": "轻量薄壳 Docker 入口" },
+      "docs/": { "en": "Docker build & multi-stage reuse notes", "zh": "容器构建与复用说明" },
+      "tests/": { "en": "Fast CPU regression tests", "zh": "CPU 防回归单测" },
+      "tests/vllm/": { "en": "Guards vLLM source-build contracts", "zh": "锁定源码编构建规则" },
+      "tools/": { "en": "Source-build & aarch64 bootstrap fixes", "zh": "修复源码编与 ARM64 坑" },
+      "tools/release/": { "en": "Fail-fast build entry guard", "zh": "编译入口冲突秒检" }
+    },
+    "files": [
+      {
+        "path": "docker/Dockerfile",
+        "cat": "core",
+        "badge": { "en": "Entry", "zh": "入口" },
+        "desc": {
+          "en": "63-line thin shell (cuda:13.0.3 + libdw-dev -> /opt/invariant-kernel)",
+          "zh": "63 行薄壳（cuda:13.0.3 + libdw-dev -> /opt/invariant-kernel）"
+        }
+      },
+      {
+        "path": ".dockerignore",
+        "cat": "core",
+        "badge": "",
+        "desc": {
+          "en": "Exclude .git, caches, models, and data from build context",
+          "zh": "排除 .git、缓存与权重"
+        }
+      },
+      {
+        "path": "tools/init_rl_node.sh",
+        "cat": "core",
+        "badge": { "en": "Core Fix", "zh": "核心修复" },
+        "desc": {
+          "en": "Defer locked verl during source build + enable aarch64 wheel lookup",
+          "zh": "源码编延后装 verl + 自动认 ARM64 包"
+        }
+      },
+      {
+        "path": "tools/release/prepare_vllm_release.py",
+        "cat": "core",
+        "badge": { "en": "Core Fix", "zh": "核心修复" },
+        "desc": {
+          "en": "Fail fast if site-packages/scripts/__init__.py shadows DeepGEMM",
+          "zh": "源码编入口 0 秒拦截 scripts/ 冲突"
+        }
+      },
+      {
+        "path": "tests/vllm/test_prepare_vllm_release.py",
+        "cat": "sup",
+        "badge": { "en": "Test", "zh": "防回归" },
+        "desc": {
+          "en": "Fast CPU tests locking scripts/ shadowing check & deferred verl",
+          "zh": "2 条快测锁定延迟装 verl 与冲突秒检"
+        }
+      },
+      {
+        "path": "README.md",
+        "cat": "sup",
+        "badge": "",
+        "desc": {
+          "en": "Add concise Option C Docker build snippet",
+          "zh": "补 Docker 一键构建入口"
+        }
+      },
+      {
+        "path": "docs/environment.md",
+        "cat": "sup",
+        "badge": "",
+        "desc": {
+          "en": "Document Docker build knobs, COPY --from, and libdw-dev",
+          "zh": "补三档构建、COPY --from 与 libdw-dev"
+        }
+      }
+    ]
+  }
+}

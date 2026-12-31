@@ -1,0 +1,817 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Enables building vLLM from source on CUDA 13.0 / aarch64 hosts via a 63-line thin-shell Dockerfile without touching `uv.lock` or `src/`.">
+  <title>Support multi-arch setup: Dockerfile, vLLM source build, and aarch64</title>
+  <style>
+    :root {
+      --bg: #FAF9F5;
+      --surface: #FFFFFF;
+      --surface-alt: #F4F3EE;
+      --row-hover: #F6F5F0;
+      --border: rgba(11, 11, 11, 0.10);
+      --border-strong: rgba(11, 11, 11, 0.18);
+      --line: rgba(11, 11, 11, 0.16);
+      --text: #1F1E1D;
+      --muted: #5F5E5A;
+      --subtle: #888780;
+
+      --purple-50: #EEEDFE; --purple-600: #534AB7; --purple-800: #3C3489;
+      --blue-50: #E6F1FB;   --blue-600: #185FA5;   --blue-800: #0C447C;
+      --coral-50: #FAECE7;  --coral-600: #993C1D;  --coral-800: #712B13;
+      --amber-50: #FAEEDA;  --amber-600: #854F0B;  --amber-800: #633806;
+      --pink-50: #FBEAF0;   --pink-600: #993556;   --pink-800: #72243E;
+      --gray-50: #F1EFE8;   --gray-600: #5F5E5A;   --gray-800: #2C2C2A;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #161615;
+        --surface: #1F1F1D;
+        --surface-alt: #262624;
+        --row-hover: #2A2A27;
+        --border: rgba(255, 255, 255, 0.10);
+        --border-strong: rgba(255, 255, 255, 0.20);
+        --line: rgba(255, 255, 255, 0.18);
+        --text: #EFEFEF;
+        --muted: #A6A49E;
+        --subtle: #888780;
+
+        --purple-50: #26215C; --purple-600: #AFA9EC; --purple-800: #EEEDFE;
+        --blue-50: #0C447C;   --blue-600: #85B7EB;   --blue-800: #E6F1FB;
+        --coral-50: #4A1B0C;  --coral-600: #F0997B;  --coral-800: #FAECE7;
+        --amber-50: #412402;  --amber-600: #EF9F27;  --amber-800: #FAEEDA;
+        --pink-50: #4B1528;   --pink-600: #ED93B1;   --pink-800: #FBEAF0;
+        --gray-50: #2C2C2A;   --gray-600: #B4B2A9;   --gray-800: #F1EFE8;
+      }
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      padding: 24px 16px 48px;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--blue-600); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.88em;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: var(--gray-50);
+      color: var(--text);
+    }
+    .page {
+      max-width: 960px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* Header */
+    .hero {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .hero-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .repo-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .pr-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: var(--purple-50);
+      color: var(--purple-800);
+      border: 1px solid rgba(83, 74, 183, 0.25);
+      font-weight: 500;
+      font-size: 12px;
+    }
+    .pr-pill:hover { text-decoration: none; opacity: 0.88; }
+    .hero-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .stat-pill {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11.5px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--gray-50);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .ch-a { color: var(--blue-600); font-weight: 500; }
+    .ch-d { color: var(--coral-600); font-weight: 500; }
+    .lang-seg {
+      display: inline-flex;
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      overflow: hidden;
+      background: var(--surface);
+    }
+    .lang-seg button {
+      font-family: inherit;
+      font-size: 12px;
+      padding: 4px 10px;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      font-weight: 400;
+    }
+    .lang-seg button:hover { background: var(--gray-50); color: var(--text); }
+    .lang-seg button.on { background: var(--gray-800); color: var(--bg); font-weight: 500; }
+
+    .hero-title {
+      font-size: 20px;
+      font-weight: 500;
+      letter-spacing: -0.01em;
+      color: var(--text);
+      line-height: 1.3;
+    }
+    .hero-sub {
+      font-size: 13.5px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    /* Summary Cards */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .card-hdr {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text);
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .card ul {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .card li {
+      position: relative;
+      padding-left: 13px;
+    }
+    .card li::before {
+      content: "·";
+      position: absolute;
+      left: 2px;
+      top: 0;
+      color: var(--subtle);
+      font-weight: 500;
+    }
+
+    /* Section Block */
+    .section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .sec-hdr {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 12px 16px;
+      background: var(--surface-alt);
+      border-bottom: 1px solid var(--border);
+    }
+    .sec-title {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text);
+    }
+    .sec-sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .sec-body {
+      padding: 14px 16px;
+    }
+
+    /* SVG Container */
+    .svg-frame {
+      width: 100%;
+      overflow-x: auto;
+      display: flex;
+      justify-content: center;
+      background: var(--bg);
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      padding: 10px;
+    }
+    .svg-frame svg {
+      max-width: 100%;
+      height: auto;
+      display: block;
+    }
+    .svg-caption {
+      margin-top: 8px;
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    /* Tables */
+    .tbl-wrap { width: 100%; overflow-x: auto; }
+    table.rep-tbl {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.8px;
+    }
+    table.rep-tbl th, table.rep-tbl td {
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    table.rep-tbl th {
+      font-weight: 500;
+      color: var(--muted);
+      background: var(--surface-alt);
+      font-size: 12px;
+    }
+    table.rep-tbl tr:last-child td { border-bottom: 0; }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 1px 8px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+    .st-pass   { background: var(--blue-50);   color: var(--blue-800);   border: 1px solid rgba(24, 95, 165, 0.25); }
+    .st-wip    { background: var(--amber-50);  color: var(--amber-800);  border: 1px solid rgba(133, 79, 11, 0.25); }
+    .st-fail   { background: var(--coral-50);  color: var(--coral-800);  border: 1px solid rgba(153, 60, 29, 0.25); }
+    .st-info   { background: var(--purple-50); color: var(--purple-800); border: 1px solid rgba(83, 74, 183, 0.25); }
+    .st-neutral{ background: var(--gray-50);   color: var(--gray-600);   border: 1px solid var(--border); }
+
+    /* Diff Tree */
+    .tree-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .filters, .actions { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+    .btn {
+      font-family: inherit;
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: 400;
+    }
+    .btn:hover { background: var(--gray-50); }
+    .btn.on { background: var(--gray-800); border-color: var(--gray-800); color: var(--bg); font-weight: 500; }
+    .search {
+      font-family: inherit;
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 8px;
+      width: 176px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      outline: none;
+    }
+    .search:focus { border-color: var(--gray-800); background: var(--surface); }
+    .tree-body {
+      padding: 8px 10px;
+      
+    }
+    .dir-row, .file-row {
+      display: grid;
+      grid-template-columns: minmax(260px, 370px) 1fr;
+      align-items: baseline;
+      gap: 12px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      line-height: 1.45;
+    }
+    @media (max-width: 680px) {
+      .dir-row, .file-row { grid-template-columns: 1fr; gap: 2px; }
+      .desc-col { padding-left: 22px; font-size: 12px; }
+    }
+    .dir-row, .file-row.has-diff { cursor: pointer; user-select: none; }
+    .dir-row:hover, .file-row:hover { background: var(--row-hover); }
+    .name-col { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .guide {
+      width: 11px; height: 14px; flex-shrink: 0;
+      border-left: 1px dashed var(--line);
+      border-bottom: 1px dashed var(--line);
+      margin-top: -6px; margin-right: 1px;
+    }
+    .twisty {
+      width: 12px; font-size: 10px; color: var(--muted); text-align: center;
+      flex-shrink: 0; transition: transform 0.12s ease;
+    }
+    .twisty.open { transform: rotate(90deg); }
+    .fname {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .dir-name { font-weight: 500; color: var(--text); }
+    .file-name { font-weight: 400; color: var(--text); }
+    .cnt {
+      font-size: 10.5px; padding: 0 6px; border-radius: 999px; flex-shrink: 0;
+      background: var(--gray-50); border: 1px solid var(--border); color: var(--muted);
+    }
+    .churn {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 10.5px; display: inline-flex; gap: 4px; flex-shrink: 0;
+      margin-left: auto; padding-left: 6px;
+    }
+    .badge {
+      font-size: 10.5px; padding: 0 6px; border-radius: 4px; flex-shrink: 0; font-weight: 500;
+      background: var(--gray-50); color: var(--gray-600); border: 1px solid var(--border);
+    }
+    .badge-entry { background: var(--purple-50); color: var(--purple-800); border-color: rgba(83, 74, 183, 0.30); }
+    .muted-row .fname, .muted-row .desc-col { color: var(--subtle); font-weight: 400; }
+    .desc-col { color: var(--muted); }
+    .dir-desc { color: var(--text); font-weight: 500; }
+    .children.closed { display: none; }
+    .diff-box {
+      margin: 2px 8px 8px 28px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      line-height: 1.5;
+      max-height: 260px;
+      overflow: auto;
+      display: none;
+    }
+    .diff-box.open { display: block; }
+    .dl { padding: 0 10px; white-space: pre; }
+    .dl-add { background: var(--blue-50); color: var(--blue-800); }
+    .dl-del { background: var(--coral-50); color: var(--coral-800); }
+    .dl-hunk { background: var(--gray-50); color: var(--muted); font-weight: 500; }
+    .empty { padding: 24px; text-align: center; color: var(--muted); font-size: 13px; }
+    .tree-foot {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 8px; flex-wrap: wrap; padding: 8px 14px;
+      background: var(--surface-alt); border-top: 1px solid var(--border);
+      font-size: 11.5px; color: var(--muted);
+    }
+    .lg-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+    .lg { display: inline-flex; align-items: center; gap: 5px; }
+
+    /* Page Footer */
+    .page-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--subtle);
+      padding: 4px 4px 0;
+    }
+  </style>
+</head>
+<body>
+<div class="page" data-capture>
+  <header class="hero">
+    <div class="hero-top">
+      <div class="repo-meta" id="repo-meta"></div>
+      <div class="hero-controls">
+        <div id="stat-pills" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+        <div class="lang-seg" id="lang-seg" style="display:none">
+          <button type="button" data-lang="en">EN</button>
+          <button type="button" data-lang="zh">中文</button>
+        </div>
+      </div>
+    </div>
+    <h1 class="hero-title" id="hero-title"></h1>
+    <p class="hero-sub" id="hero-sub" style="display:none"></p>
+  </header>
+
+  <section class="summary-grid" id="summary-grid" style="display:none"></section>
+
+  <div id="custom-sections" style="display:flex;flex-direction:column;gap:18px"></div>
+
+  <section class="section" id="tree-section" style="display:none">
+    <div class="sec-hdr">
+      <span class="sec-title" id="tree-title"></span>
+      <span class="sec-sub" id="tree-sub"></span>
+    </div>
+    <div class="tree-toolbar">
+      <div class="filters" id="filters"></div>
+      <div class="actions">
+        <input class="search" id="search" type="search" placeholder="Search files or notes…"/>
+        <button class="btn" id="btn-expand" type="button">Expand all</button>
+        <button class="btn" id="btn-collapse" type="button">Collapse</button>
+      </div>
+    </div>
+    <div class="tree-body" id="tree"></div>
+    <div class="tree-foot">
+      <div class="lg-row" id="legend"></div>
+      <span id="foot-note"></span>
+    </div>
+  </section>
+
+  <footer class="page-foot">
+    <span id="foot-left"></span>
+    <span id="foot-right"></span>
+  </footer>
+</div>
+
+<script>
+const REPORT = {"bilingual": true, "default_lang": "en", "repo": "bytedance/Invariant-kernel", "pr_label": {"en": "PR #14", "zh": "PR #14"}, "pr_url": "https://github.com/bytedance/Invariant-kernel/pull/14", "branch": "czy/docker-quickstart", "date": "2026-12-30", "badge": {"en": "Ready for Review", "zh": "待审阅"}, "badge_style": "info", "title": {"en": "Support multi-arch setup: Dockerfile, vLLM source build, and aarch64", "zh": "支持多架构环境配置：薄壳 Dockerfile、vLLM 源码编与 aarch64"}, "subtitle": {"en": "Enables building vLLM from source on CUDA 13.0 / aarch64 hosts via a 63-line thin-shell Dockerfile without touching `uv.lock` or `src/`.", "zh": "不动 `uv.lock` 与 `src/`，通过 63 行薄壳 Dockerfile 打通 CUDA 13.0 驱动与 aarch64 环境的 vLLM 源码编和复用。"}, "index_href": "./index.html", "summary_cards": [{"title": {"en": "Background", "zh": "背景"}, "hex": "#5F5E5A", "items": [{"en": "Cluster drivers and CPU architectures vary; some hosts (e.g., drivers capped at CUDA 13.0) cannot use prebuilt vLLM wheels.", "zh": "集群驱动与架构不一，部分环境（如驱动只支持到 CUDA 13.0）无法直接用预编 vLLM，需本地源码编译。"}, {"en": "Source builds previously tripped over `verl`'s top-level `scripts/` shadowing DeepGEMM, and `aarch64` wheel lookup was missing.", "zh": "旧源码编流程会因 `verl` 顶层 `scripts/` 遮蔽 DeepGEMM 而中断，且缺少 `aarch64` 包查找。"}]}, {"title": {"en": "Design", "zh": "设计"}, "hex": "#534AB7", "items": [{"en": "Keep `uv.lock` and `src/` untouched; all version pins remain managed by `tools/init_rl_node.sh`.", "zh": "不动 `uv.lock` 与 `src/`，所有版本继续由 `tools/init_rl_node.sh` 统一管理。"}, {"en": "Add thin-shell `docker/Dockerfile` (default `nvidia/cuda:13.0.3`, supports `BASE_IMAGE` override & `COPY --from` reuse).", "zh": "新增薄壳 `docker/Dockerfile`（默认 `nvidia/cuda:13.0.3`，支持换 `BASE_IMAGE` 或 `COPY --from` 复用）。"}, {"en": "Fix `build vLLM -> (build DeepGEMM -> install deferred verl)` flow and enable `aarch64` bootstrap.", "zh": "修通 `自编 vLLM -> (自编 DeepGEMM -> 延后装回 verl)` 与 `aarch64` 支持。"}]}, {"title": {"en": "Verification", "zh": "验证"}, "hex": "#185FA5", "items": [{"en": "CPU unit tests (`test_prepare_vllm_release.py`): `10/10` passed; license header check `968/968` passed.", "zh": "CPU 单测（`test_prepare_vllm_release.py`）`10/10` 通过；许可证头校验 `968/968` 通过。"}, {"en": "Real GPUs: source build and kernel/ViT/contract tests passed on `x86_64` (B200) and `aarch64` (GB300); H20/H100 in progress.", "zh": "实卡：`x86_64`（B200 通过；H20/H100 验证中）与 `aarch64`（GB300 通过）源码编与实卡测试全过。"}]}], "sections": [{"kind": "svg", "title": {"en": "Architecture & Build Flow", "zh": "架构与构建流程"}, "subtitle": {"en": "Single-source pinning + portable multi-stage reuse", "zh": "单一版本真源 + 多阶段复用"}, "svg": {"en": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 880 264\" width=\"880\" height=\"264\">\n  <defs>\n    <marker id=\"arrow\" viewBox=\"0 0 10 10\" refX=\"8\" refY=\"5\" markerWidth=\"6\" markerHeight=\"6\" orient=\"auto-start-reverse\">\n      <path d=\"M2 2L8 5L2 8\" fill=\"none\" stroke=\"#5F5E5A\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n    <\/marker>\n  <\/defs>\n  <rect width=\"880\" height=\"264\" fill=\"#FAF9F5\"/>\n\n  <text x=\"32\" y=\"34\" font-size=\"16\" font-weight=\"500\" fill=\"#1F1E1D\">PR #14 multi-arch build &amp; reuse flow<\/text>\n  <text x=\"32\" y=\"54\" font-size=\"12\" font-weight=\"400\" fill=\"#5F5E5A\">Single source of truth stays in uv.lock + init_rl_node.sh; Docker stays a 63-line thin shell<\/text>\n\n  <!-- Stage 1: Base Image -->\n  <rect x=\"32\" y=\"84\" width=\"176\" height=\"128\" rx=\"6\" fill=\"#F1EFE8\" stroke=\"#5F5E5A\" stroke-width=\"1\"/>\n  <text x=\"120\" y=\"112\" text-anchor=\"middle\" font-size=\"13\" font-weight=\"500\" fill=\"#2C2C2A\">Base Image<\/text>\n  <text x=\"120\" y=\"134\" text-anchor=\"middle\" font-size=\"11.5\" fill=\"#5F5E5A\">nvidia/cuda:13.0.3<\/text>\n  <text x=\"120\" y=\"152\" text-anchor=\"middle\" font-size=\"11.5\" fill=\"#5F5E5A\">or custom BASE_IMAGE<\/text>\n  <rect x=\"52\" y=\"170\" width=\"136\" height=\"24\" rx=\"4\" fill=\"#FFFFFF\" stroke=\"#B4B2A9\" stroke-width=\"0.8\"/>\n  <text x=\"120\" y=\"186\" text-anchor=\"middle\" font-size=\"11\" fill=\"#444441\">x86_64 &amp; aarch64<\/text>\n\n  <!-- Arrow 1 -> 2 -->\n  <line x1=\"208\" y1=\"148\" x2=\"246\" y2=\"148\" stroke=\"#5F5E5A\" stroke-width=\"1.5\" stroke-linecap=\"round\" marker-end=\"url(#arrow)\"/>\n\n  <!-- Stage 2: Thin-shell Docker + init_rl_node.sh -->\n  <rect x=\"252\" y=\"76\" width=\"380\" height=\"148\" rx=\"6\" fill=\"#EEEDFE\" stroke=\"#534AB7\" stroke-width=\"1\"/>\n  <text x=\"442\" y=\"100\" text-anchor=\"middle\" font-size=\"13\" font-weight=\"500\" fill=\"#3C3489\">docker/Dockerfile -&gt; init_rl_node.sh --step env<\/text>\n\n  <!-- Step 2a -->\n  <rect x=\"268\" y=\"114\" width=\"104\" height=\"58\" rx=\"4\" fill=\"#FFFFFF\" stroke=\"#534AB7\" stroke-width=\"0.8\"/>\n  <text x=\"320\" y=\"136\" text-anchor=\"middle\" font-size=\"11.5\" font-weight=\"500\" fill=\"#3C3489\">1. Build vLLM<\/text>\n  <text x=\"320\" y=\"154\" text-anchor=\"middle\" font-size=\"10.5\" fill=\"#534AB7\">defer verl<\/text>\n\n  <!-- Arrow 2a -> 2b -->\n  <line x1=\"372\" y1=\"143\" x2=\"388\" y2=\"143\" stroke=\"#5F5E5A\" stroke-width=\"1.3\" stroke-linecap=\"round\" marker-end=\"url(#arrow)\"/>\n\n  <!-- Step 2b -->\n  <rect x=\"394\" y=\"114\" width=\"104\" height=\"58\" rx=\"4\" fill=\"#FFFFFF\" stroke=\"#534AB7\" stroke-width=\"0.8\"/>\n  <text x=\"446\" y=\"136\" text-anchor=\"middle\" font-size=\"11.5\" font-weight=\"500\" fill=\"#3C3489\">2. DeepGEMM<\/text>\n  <text x=\"446\" y=\"154\" text-anchor=\"middle\" font-size=\"10.5\" fill=\"#534AB7\">no shadowing<\/text>\n\n  <!-- Arrow 2b -> 2c -->\n  <line x1=\"498\" y1=\"143\" x2=\"514\" y2=\"143\" stroke=\"#5F5E5A\" stroke-width=\"1.3\" stroke-linecap=\"round\" marker-end=\"url(#arrow)\"/>\n\n  <!-- Step 2c -->\n  <rect x=\"520\" y=\"114\" width=\"96\" height=\"58\" rx=\"4\" fill=\"#FFFFFF\" stroke=\"#534AB7\" stroke-width=\"0.8\"/>\n  <text x=\"568\" y=\"136\" text-anchor=\"middle\" font-size=\"11.5\" font-weight=\"500\" fill=\"#3C3489\">3. Lock verl<\/text>\n  <text x=\"568\" y=\"154\" text-anchor=\"middle\" font-size=\"10.5\" fill=\"#534AB7\">SHA-256 wheel<\/text>\n\n  <!-- Guard bar -->\n  <rect x=\"268\" y=\"184\" width=\"348\" height=\"26\" rx=\"4\" fill=\"#FAECE7\" stroke=\"#993C1D\" stroke-width=\"0.8\"/>\n  <text x=\"442\" y=\"201\" text-anchor=\"middle\" font-size=\"11\" font-weight=\"500\" fill=\"#712B13\">Fail-fast guard: block site-packages/scripts/ shadowing<\/text>\n\n  <!-- Arrow 2 -> 3 -->\n  <line x1=\"632\" y1=\"148\" x2=\"670\" y2=\"148\" stroke=\"#5F5E5A\" stroke-width=\"1.5\" stroke-linecap=\"round\" marker-end=\"url(#arrow)\"/>\n\n  <!-- Stage 3: Portable Artifact -->\n  <rect x=\"676\" y=\"84\" width=\"172\" height=\"128\" rx=\"6\" fill=\"#E6F1FB\" stroke=\"#185FA5\" stroke-width=\"1\"/>\n  <text x=\"762\" y=\"112\" text-anchor=\"middle\" font-size=\"13\" font-weight=\"500\" fill=\"#0C447C\">/opt/invariant-kernel<\/text>\n  <text x=\"762\" y=\"134\" text-anchor=\"middle\" font-size=\"11.5\" fill=\"#185FA5\">Self-contained venv<\/text>\n  <text x=\"762\" y=\"152\" text-anchor=\"middle\" font-size=\"11.5\" fill=\"#185FA5\">Direct run or<\/text>\n  <rect x=\"694\" y=\"170\" width=\"136\" height=\"24\" rx=\"4\" fill=\"#FFFFFF\" stroke=\"#185FA5\" stroke-width=\"0.8\"/>\n  <text x=\"762\" y=\"186\" text-anchor=\"middle\" font-size=\"11\" fill=\"#0C447C\">COPY --from reuse<\/text>\n\n  <!-- Bottom note -->\n  <text x=\"32\" y=\"246\" font-size=\"11.5\" fill=\"#5F5E5A\">Untouched: src/ (kernels &amp; models) · uv.lock · patches/ · configs/<\/text>\n<\/svg>\n", "zh": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 880 264\" width=\"880\" height=\"264\">\n  <defs>\n    <marker id=\"arrow\" viewBox=\"0 0 10 10\" refX=\"8\" refY=\"5\" markerWidth=\"6\" markerHeight=\"6\" orient=\"auto-start-reverse\">\n      <path d=\"M2 2L8 5L2 8\" fill=\"none\" stroke=\"#5F5E5A\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n    <\/marker>\n  <\/defs>\n  <rect width=\"880\" height=\"264\" fill=\"#FAF9F5\"/>\n\n  <text x=\"32\" y=\"34\" font-size=\"16\" font-weight=\"500\" fill=\"#1F1E1D\">PR #14 多架构构建与复用流程<\/text>\n  <text x=\"32\" y=\"54\" font-size=\"12\" font-weight=\"400\" fill=\"#5F5E5A\">版本真源保留在 uv.lock + init_rl_node.sh；Docker 保持 63 行薄壳<\/text>\n\n  <!-- Stage 1: Base Image -->\n  <rect x=\"32\" y=\"84\" width=\"176\" height=\"128\" rx=\"6\" fill=\"#F1EFE8\" stroke=\"#5F5E5A\" stroke-width=\"1\"/>\n  <text x=\"120\" y=\"112\" text-anchor=\"middle\" font-size=\"13\" font-weight=\"500\" fill=\"#2C2C2A\">基础镜像底座<\/text>\n  <text x=\"120\" y=\"134\" text-anchor=\"middle\" font-size=\"11.5\" fill=\"#5F5E5A\">nvidia/cuda:13.0.3<\/text>\n  <text x=\"120\" y=\"152\" text-anchor=\"middle\" font-size=\"11.5\" fill=\"#5F5E5A\">支持替换 BASE_IMAGE<\/text>\n  <rect x=\"52\" y=\"170\" width=\"136\" height=\"24\" rx=\"4\" fill=\"#FFFFFF\" stroke=\"#B4B2A9\" stroke-width=\"0.8\"/>\n  <text x=\"120\" y=\"186\" text-anchor=\"middle\" font-size=\"11\" fill=\"#444441\">x86_64 与 aarch64<\/text>\n\n  <!-- Arrow 1 -> 2 -->\n  <line x1=\"208\" y1=\"148\" x2=\"246\" y2=\"148\" stroke=\"#5F5E5A\" stroke-width=\"1.5\" stroke-linecap=\"round\" marker-end=\"url(#arrow)\"/>\n\n  <!-- Stage 2: Thin-shell Docker + init_rl_node.sh -->\n  <rect x=\"252\" y=\"76\" width=\"380\" height=\"148\" rx=\"6\" fill=\"#EEEDFE\" stroke=\"#534AB7\" stroke-width=\"1\"/>\n  <text x=\"442\" y=\"100\" text-anchor=\"middle\" font-size=\"13\" font-weight=\"500\" fill=\"#3C3489\">docker/Dockerfile -&gt; init_rl_node.sh --step env<\/text>\n\n  <!-- Step 2a -->\n  <rect x=\"268\" y=\"114\" width=\"104\" height=\"58\" rx=\"4\" fill=\"#FFFFFF\" stroke=\"#534AB7\" stroke-width=\"0.8\"/>\n  <text x=\"320\" y=\"136\" text-anchor=\"middle\" font-size=\"11.5\" font-weight=\"500\" fill=\"#3C3489\">1. 自编 vLLM<\/text>\n  <text x=\"320\" y=\"154\" text-anchor=\"middle\" font-size=\"10.5\" fill=\"#534AB7\">暂缓装 verl<\/text>\n\n  <!-- Arrow 2a -> 2b -->\n  <line x1=\"372\" y1=\"143\" x2=\"388\" y2=\"143\" stroke=\"#5F5E5A\" stroke-width=\"1.3\" stroke-linecap=\"round\" marker-end=\"url(#arrow)\"/>\n\n  <!-- Step 2b -->\n  <rect x=\"394\" y=\"114\" width=\"104\" height=\"58\" rx=\"4\" fill=\"#FFFFFF\" stroke=\"#534AB7\" stroke-width=\"0.8\"/>\n  <text x=\"446\" y=\"136\" text-anchor=\"middle\" font-size=\"11.5\" font-weight=\"500\" fill=\"#3C3489\">2. DeepGEMM<\/text>\n  <text x=\"446\" y=\"154\" text-anchor=\"middle\" font-size=\"10.5\" fill=\"#534AB7\">无 scripts 冲突<\/text>\n\n  <!-- Arrow 2b -> 2c -->\n  <line x1=\"498\" y1=\"143\" x2=\"514\" y2=\"143\" stroke=\"#5F5E5A\" stroke-width=\"1.3\" stroke-linecap=\"round\" marker-end=\"url(#arrow)\"/>\n\n  <!-- Step 2c -->\n  <rect x=\"520\" y=\"114\" width=\"96\" height=\"58\" rx=\"4\" fill=\"#FFFFFF\" stroke=\"#534AB7\" stroke-width=\"0.8\"/>\n  <text x=\"568\" y=\"136\" text-anchor=\"middle\" font-size=\"11.5\" font-weight=\"500\" fill=\"#3C3489\">3. 装回 verl<\/text>\n  <text x=\"568\" y=\"154\" text-anchor=\"middle\" font-size=\"10.5\" fill=\"#534AB7\">校验锁 SHA-256<\/text>\n\n  <!-- Guard bar -->\n  <rect x=\"268\" y=\"184\" width=\"348\" height=\"26\" rx=\"4\" fill=\"#FAECE7\" stroke=\"#993C1D\" stroke-width=\"0.8\"/>\n  <text x=\"442\" y=\"201\" text-anchor=\"middle\" font-size=\"11\" font-weight=\"500\" fill=\"#712B13\">入口防呆拦截：检测到 site-packages/scripts/ 立即报错<\/text>\n\n  <!-- Arrow 2 -> 3 -->\n  <line x1=\"632\" y1=\"148\" x2=\"670\" y2=\"148\" stroke=\"#5F5E5A\" stroke-width=\"1.5\" stroke-linecap=\"round\" marker-end=\"url(#arrow)\"/>\n\n  <!-- Stage 3: Portable Artifact -->\n  <rect x=\"676\" y=\"84\" width=\"172\" height=\"128\" rx=\"6\" fill=\"#E6F1FB\" stroke=\"#185FA5\" stroke-width=\"1\"/>\n  <text x=\"762\" y=\"112\" text-anchor=\"middle\" font-size=\"13\" font-weight=\"500\" fill=\"#0C447C\">/opt/invariant-kernel<\/text>\n  <text x=\"762\" y=\"134\" text-anchor=\"middle\" font-size=\"11.5\" fill=\"#185FA5\">独立可复用虚拟环境<\/text>\n  <text x=\"762\" y=\"152\" text-anchor=\"middle\" font-size=\"11.5\" fill=\"#185FA5\">直接运行或<\/text>\n  <rect x=\"694\" y=\"170\" width=\"136\" height=\"24\" rx=\"4\" fill=\"#FFFFFF\" stroke=\"#185FA5\" stroke-width=\"0.8\"/>\n  <text x=\"762\" y=\"186\" text-anchor=\"middle\" font-size=\"11\" fill=\"#0C447C\">COPY --from 嫁接<\/text>\n\n  <!-- Bottom note -->\n  <text x=\"32\" y=\"246\" font-size=\"11.5\" fill=\"#5F5E5A\">零改动：src/（算子与模型）· uv.lock · patches/ · configs/<\/text>\n<\/svg>\n"}, "caption": {"en": "Switching the default base image to `nvidia/cuda:13.0.3` avoids PTX 9.1 incompatibility on R580 drivers while matching `torch+cu130`.", "zh": "默认底座选 `nvidia/cuda:13.0.3`（对齐 `torch+cu130`），规避 R580 驱动上的 PTX 9.1 报错并兼容 R590+。"}}, {"kind": "table", "title": {"en": "Verification Matrix", "zh": "验证矩阵"}, "subtitle": {"en": "CPU contracts & real-GPU source-build checks", "zh": "CPU 单测与实卡源码编验证"}, "headers": [{"en": "Target", "zh": "验证项"}, {"en": "Arch / GPU", "zh": "架构 / 卡型"}, {"en": "Status", "zh": "结果"}, {"en": "Evidence", "zh": "验证内容"}], "rows": [[{"en": "Unit tests", "zh": "新增单测"}, {"en": "CPU", "zh": "CPU"}, {"status": {"en": "PASS", "zh": "通过"}, "style": "pass"}, {"en": "`tests/vllm/test_prepare_vllm_release.py` `10/10` (deferred `verl` + `scripts/` shadowing guard)", "zh": "`tests/vllm/test_prepare_vllm_release.py` `10/10`（延后装 `verl` + `scripts/` 拦截）"}], [{"en": "Repo hygiene", "zh": "仓库契约"}, {"en": "CPU", "zh": "CPU"}, {"status": {"en": "PASS", "zh": "通过"}, "style": "pass"}, {"en": "`apply_license_headers.py --check` (`968/968`), `bash -n tools/init_rl_node.sh`, doc links", "zh": "许可证头校验 `968/968`、`bash -n` 语法与文档链接全通过"}], [{"en": "Source build + GPU tests", "zh": "源码编 + 实卡"}, {"en": "x86_64 · B200", "zh": "x86_64 · B200"}, {"status": {"en": "PASS", "zh": "通过"}, "style": "pass"}, {"en": "Contracts `26/26`, FP8 MoE + DS-V4.1 MQA `55/55`, VLM ViT FA2 `3/3` (zero PTX errors)", "zh": "合约 `26/26`、FP8 MoE + DS-V4.1 MQA `55/55`、VLM ViT FA2 `3/3`（零 PTX 报错）"}], [{"en": "Source build + GPU tests", "zh": "源码编 + 实卡"}, {"en": "aarch64 · GB300", "zh": "aarch64 · GB300"}, {"status": {"en": "PASS", "zh": "通过"}, "style": "pass"}, {"en": "Contracts `26/26`, kernel suite `34 passed`, ViT FA2 `1 passed`", "zh": "合约 `26/26`、算子单测 `34 passed`、ViT FA2 `1 passed`"}], [{"en": "Hopper validation", "zh": "Hopper 验证"}, {"en": "x86_64 · H20 / H100", "zh": "x86_64 · H20 / H100"}, {"status": {"en": "IN PROGRESS", "zh": "验证中"}, "style": "wip"}, {"en": "Follow-up Hopper SM90 real-GPU validation in progress", "zh": "Hopper SM90 实卡验证进行中"}]]}], "tree": {"title": {"en": "Interactive Diff Tree (7 files · +192/-9)", "zh": "交互改动目录树（7 文件 · +192/-9）"}, "subtitle": {"en": "Click any file row to expand compact diff", "zh": "点击任意文件行展开精简 Diff"}, "footer_note": {"en": "Click folder or file to expand · Blue +added / Coral -removed", "zh": "点击目录或文件展开 · 蓝 +新增 / 珊瑚 -删除"}, "categories": [{"id": "core", "label": {"en": "Core Fix & Docker", "zh": "核心修复与镜像"}, "legend": {"en": "Purple = Core Fix & Docker", "zh": "紫 = 核心修复与镜像"}, "hex": "#534AB7"}, {"id": "sup", "label": {"en": "Docs & Tests", "zh": "文档与测试"}, "legend": {"en": "Blue = Docs & Tests", "zh": "蓝 = 文档与测试"}, "hex": "#185FA5"}], "root": {"type": "dir", "name": "Invariant-kernel/", "cat": "root", "open": true, "isRoot": true, "desc": {"en": "Repo root (kernels, models, and uv.lock untouched)", "zh": "仓库根目录（不碰算子、模型与依赖锁）"}, "children": [{"type": "note", "name": "src/", "badge": {"en": "0 diff", "zh": "0 改"}, "desc": {"en": "Kernels & models untouched", "zh": "算子与模型不动"}}, {"type": "note", "name": "uv.lock · patches/", "badge": {"en": "0 diff", "zh": "0 改"}, "desc": {"en": "Pins & patches untouched", "zh": "版本锁与补丁不动"}}, {"type": "note", "name": "configs/ · experiments/", "badge": {"en": "0 diff", "zh": "0 改"}, "desc": {"en": "Recipes untouched", "zh": "训推配方不动"}}, {"type": "dir", "name": "docker/", "cat": "core", "open": true, "desc": {"en": "Thin-shell multi-arch container entry", "zh": "轻量薄壳 Docker 入口"}, "children": [{"type": "file", "name": "Dockerfile", "path": "docker/Dockerfile", "cat": "core", "badge": {"en": "Entry", "zh": "入口"}, "added": 63, "deleted": 0, "desc": {"en": "63-line thin shell (cuda:13.0.3 + libdw-dev -> /opt/invariant-kernel)", "zh": "63 行薄壳（cuda:13.0.3 + libdw-dev -> /opt/invariant-kernel）"}, "diff": "new file mode 100644\n@@ -0,0 +1,63 @@\n+# Copyright (c) 2026 ByteDance Ltd. and/or its affiliates\n+# SPDX-License-Identifier: MIT\n+#\n+# Thin-shell open-source runtime image for Invariant-kernel (linux/amd64 + linux/arm64).\n+# Delegates all Python/CUDA dependency locking to pyproject.toml, uv.lock, and\n+# tools/init_rl_node.sh so this Dockerfile never drifts from the repository pins.\n+#\n+# Build knobs:\n+#   - BASE_IMAGE: base CUDA devel image (override with any site/cluster base image)\n+#   - VLLM_SOURCE_BUILD: 1 builds patched vLLM against container nvcc; 0 reuses precompiled wheel\n+#   - KERNELS_ONLY: 1 installs standalone kernels + DeepGEMM only (skips vLLM/VeRL/VeOmni)\n+# Everything is installed under ${INSTALL_PREFIX} (/opt/invariant-kernel) so custom\n+# cluster base images can reuse the exact verified runtime via multi-stage COPY --from.\n+\n+ARG BASE_IMAGE=nvidia/cuda:13.0.3-devel-ubuntu24.04\n+FROM ${BASE_IMAGE}\n+\n+ARG INSTALL_PREFIX=/opt/invariant-kernel\n+ARG TORCH_CUDA_ARCH_LIST=\"10.0a\"\n+ARG VLLM_SOURCE_BUILD=1\n+ARG KERNELS_ONLY=0\n+ARG MAX_JOBS=24\n+ARG NVCC_THREADS=2\n+\n+SHELL [\"/bin/bash\", \"-euo\", \"pipefail\", \"-c\"]\n+\n+ENV DEBIAN_FRONTEND=noninteractive \\\n+    CUDA_HOME=/usr/local/cuda \\\n+    UV_NO_PROGRESS=1 \\\n+    UV_SYSTEM_CERTS=true \\\n+    UV_PYTHON_INSTALL_DIR=${INSTALL_PREFIX}/uv_python \\\n+    VIRTUAL_ENV=${INSTALL_PREFIX}/venv \\\n+    VLLM_TARGET_DEVICE=cuda \\\n+    TORCH_CUDA_ARCH_LIST=${TORCH_CUDA_ARCH_LIST} \\\n+    MAX_JOBS=${MAX_JOBS} \\\n+    NVCC_THREADS=${NVCC_THREADS} \\\n+    PATH=\"${INSTALL_PREFIX}/venv/bin:/usr/local/cuda/bin:/usr/local/bin:${PATH}\"\n+\n+RUN apt-get update && apt-get install -y --no-install-recommends \\\n+      git curl ca-certificates build-essential ninja-build pkg-config ccache libdw-dev libnuma-dev \\\n+    && rm -rf /var/lib/apt/lists/* \\\n+    && curl -LsSf https://astral.sh/uv/install.sh | env UV_INSTALL_DIR=/usr/local/bin sh \\\n@@ ... (21 more lines omitted) @@"}]}, {"type": "dir", "name": "tools/", "cat": "core", "open": true, "desc": {"en": "Source-build & aarch64 bootstrap fixes", "zh": "修复源码编与 ARM64 坑"}, "children": [{"type": "dir", "name": "release/", "cat": "core", "open": true, "desc": {"en": "Fail-fast build entry guard", "zh": "编译入口冲突秒检"}, "children": [{"type": "file", "name": "prepare_vllm_release.py", "path": "tools/release/prepare_vllm_release.py", "cat": "core", "badge": {"en": "Core Fix", "zh": "核心修复"}, "added": 14, "deleted": 0, "desc": {"en": "Fail fast if site-packages/scripts/__init__.py shadows DeepGEMM", "zh": "源码编入口 0 秒拦截 scripts/ 冲突"}, "diff": "@@ -123,4 +123,16 @@ def _series(name: str) -> dict[str, Any]:\n \n \n+def _check_no_shadowing_scripts_package(python: Path) -> None:\n+    \"\"\"Fail fast before a 20+ min vLLM source build if site-packages/scripts shadows DeepGEMM.\"\"\"\n+    venv_root = python.parent.parent\n+    for init_py in sorted(venv_root.glob(\"lib/python*/site-packages/scripts/__init__.py\")):\n+        raise ReleaseBuildError(\n+            f\"top-level regular package '{init_py}' (typically from verl) shadows \"\n+            \"vLLM's vendored DeepGEMM `scripts/` namespace directory during \"\n+            \"--no-build-isolation source builds; uninstall/defer verl before building \"\n+            \"vLLM (tools/init_rl_node.sh --vllm-source-build handles this automatically).\"\n+        )\n+\n+\n def _prepare_vllm(\n     work_root: Path,\n@@ -135,4 +147,6 @@ def _prepare_vllm(\n     if base_wheel is not None:\n         _verify_python_only_patches(patches)\n+    else:\n+        _check_no_shadowing_scripts_package(python)\n     source = work_root / \"vllm\"\n     _run([\"git\", \"clone\", str(series[\"upstream\"]), str(source)])"}]}, {"type": "file", "name": "init_rl_node.sh", "path": "tools/init_rl_node.sh", "cat": "core", "badge": {"en": "Core Fix", "zh": "核心修复"}, "added": 53, "deleted": 7, "desc": {"en": "Defer locked verl during source build + enable aarch64 wheel lookup", "zh": "源码编延后装 verl + 自动认 ARM64 包"}, "diff": "@@ -1126,4 +1126,8 @@ step_env() {\n   if ((vllm_source_build)); then\n     sync_extra+=(--no-install-package vllm)\n+    # Defer verl until after prepare_vllm_release.py: verl ships a top-level\n+    # regular `scripts/__init__.py` package that shadows vLLM's vendored\n+    # DeepGEMM `scripts/` namespace directory during --no-build-isolation builds.\n+    sync_extra+=(--no-install-package verl)\n   fi\n \n@@ -1173,9 +1177,11 @@ packages = [p for p in lock[\"package\"] if p[\"name\"] == \"vllm\"]\n if len(packages) != 1 or packages[0].get(\"version\") != wanted_ver:\n     raise SystemExit(f\"uv.lock must contain exactly vllm {wanted_ver}\")\n-if platform.machine().lower() not in {\"x86_64\", \"amd64\"}:\n+machine = platform.machine().lower()\n+arch_tag = {\"x86_64\": \"x86_64\", \"amd64\": \"x86_64\", \"aarch64\": \"aarch64\", \"arm64\": \"aarch64\"}.get(machine)\n+if arch_tag is None:\n     raise SystemExit(f\"unsupported architecture: {platform.machine()}\")\n wheels = [\n     w for w in packages[0].get(\"wheels\", ())\n-    if \"manylinux_2_28_x86_64\" in w[\"url\"] and \"cp38-abi3\" in w[\"url\"]\n+    if f\"manylinux_2_28_{arch_tag}\" in w[\"url\"] and \"cp38-abi3\" in w[\"url\"]\n ]\n if len(wheels) == 1:\n@@ -1185,5 +1191,5 @@ elif not wheels and \"git\" in packages[0].get(\"source\", {}):\n     print(\"__GIT_SOURCE__ - 0 -\")\n else:\n-    raise SystemExit(\"exact x86_64 vLLM base wheel absent from uv.lock\")\n+    raise SystemExit(f\"exact {arch_tag} vLLM base wheel absent from uv.lock\")\n PY\n       )\n@@ -1197,5 +1203,10 @@ PY\n       fi\n     else\n-      locked_vllm_filename=\"vllm-${pinned_vllm}-cp38-abi3-manylinux_2_28_x86_64.whl\"\n+      local _arch_tag\n+      case \"$(uname -m)\" in\n+        aarch64|arm64) _arch_tag=\"aarch64\" ;;\n+        *) _arch_tag=\"x86_64\" ;;\n+      esac\n+      locked_vllm_filename=\"vllm-${pinned_vllm}-cp38-abi3-manylinux_2_28_${_arch_tag}.whl\"\n     fi\n     if ((need_vllm_prefetch)); then\n@@ -1347,9 +1358,11 @@ packages = [p for p in lock[\"package\"] if p[\"name\"] == \"vllm\"]\n if len(packages) != 1 or packages[0].get(\"version\") != wanted_ver:\n@@ ... (57 more lines omitted) @@"}]}, {"type": "dir", "name": "tests/", "cat": "sup", "open": true, "desc": {"en": "Fast CPU regression tests", "zh": "CPU 防回归单测"}, "children": [{"type": "dir", "name": "vllm/", "cat": "sup", "open": true, "desc": {"en": "Guards vLLM source-build contracts", "zh": "锁定源码编构建规则"}, "children": [{"type": "file", "name": "test_prepare_vllm_release.py", "path": "tests/vllm/test_prepare_vllm_release.py", "cat": "sup", "badge": {"en": "Test", "zh": "防回归"}, "added": 16, "deleted": 0, "desc": {"en": "Fast CPU tests locking scripts/ shadowing check & deferred verl", "zh": "2 条快测锁定延迟装 verl 与冲突秒检"}, "diff": "@@ -72,7 +72,23 @@ def test_bootstrap_exposes_source_build_and_skips_official_vllm_install():\n     assert \"--vllm-source-build)\" in script\n     assert \"sync_extra+=(--no-install-package vllm)\" in script\n+    assert \"sync_extra+=(--no-install-package verl)\" in script\n     assert '\"${release_build_args[@]}\"' in script\n \n \n+def test_source_build_fails_fast_on_shadowing_scripts_package(tmp_path):\n+    venv = tmp_path / \"venv\"\n+    py = venv / \"bin\" / \"python\"\n+    py.parent.mkdir(parents=True)\n+    py.write_text(\"\", encoding=\"utf-8\")\n+    # Clean venv passes.\n+    release._check_no_shadowing_scripts_package(py)\n+    # Regular top-level scripts/__init__.py (as installed by verl) fails fast.\n+    shadow = venv / \"lib\" / \"python3.12\" / \"site-packages\" / \"scripts\" / \"__init__.py\"\n+    shadow.parent.mkdir(parents=True)\n+    shadow.write_text(\"\", encoding=\"utf-8\")\n+    with pytest.raises(release.ReleaseBuildError, match=\"shadows\"):\n+        release._check_no_shadowing_scripts_package(py)\n+\n+\n def test_bootstrap_release_reference_survives_source_export():\n     \"\"\"A fresh checkout must include the lock and pinned vLLM release provenance.\"\"\""}]}]}, {"type": "dir", "name": "docs/", "cat": "sup", "open": true, "desc": {"en": "Docker build & multi-stage reuse notes", "zh": "容器构建与复用说明"}, "children": [{"type": "file", "name": "environment.md", "path": "docs/environment.md", "cat": "sup", "badge": "", "added": 20, "deleted": 1, "desc": {"en": "Document Docker build knobs, COPY --from, and libdw-dev", "zh": "补三档构建、COPY --from 与 libdw-dev"}, "diff": "@@ -23,5 +23,5 @@ an existing virtualenv, or any file outside the repository checkout.\n | uv | on `PATH` | 0.12.18 |\n | CUDA toolkit | complete toolkit with `nvcc`; the runtime alone is not enough | 13.1, `nvcc` V13.1.115, at `/usr/local/cuda-13.1` |\n-| Other tools | `git`, `curl`, `bash`, `sha256sum`, `realpath` | Debian packages |\n+| Other tools | `git`, `curl`, `bash`, `sha256sum`, `realpath`, `libdw-dev` (for vLLM source builds) | Debian packages |\n | Network | pypi.org / files.pythonhosted.org, github.com | |\n | Disk | local disk for the environment, downloads, builds and JIT caches | about 22 GB after the build; JIT caches grow on first use |\n@@ -83,4 +83,23 @@ asset, and cache checks). Place virtual environments and compiler/JIT caches on\n SSD rather than NAS-backed storage.\n \n+### Docker (`docker/Dockerfile`)\n+\n+Thin wrapper over `nvidia/cuda:13.0.3-devel-ubuntu24.04` (override via `--build-arg BASE_IMAGE=...`)\n+delegating to `tools/init_rl_node.sh --step env` into `/opt/invariant-kernel`:\n+\n+```bash\n+docker build -f docker/Dockerfile --build-arg TORCH_CUDA_ARCH_LIST=\"10.0a\" -t invariant-kernel:sm100 .\n+# Precompiled vLLM wheel: --build-arg VLLM_SOURCE_BUILD=0\n+# Standalone kernels only: --build-arg KERNELS_ONLY=1\n+```\n+\n+Layer onto a custom cluster base image via multi-stage copy:\n+\n+```dockerfile\n+FROM <your-cluster-base-image>\n+COPY --from=invariant-kernel:sm100 /opt/invariant-kernel /opt/invariant-kernel\n+ENV PATH=\"/opt/invariant-kernel/venv/bin:${PATH}\"\n+```\n+\n ## 4. Using and checking an environment\n "}]}, {"type": "file", "name": ".dockerignore", "path": ".dockerignore", "cat": "core", "badge": "", "added": 16, "deleted": 0, "desc": {"en": "Exclude .git, caches, models, and data from build context", "zh": "排除 .git、缓存与权重"}, "diff": "new file mode 100644\n@@ -0,0 +1,16 @@\n+# Copyright (c) 2026 ByteDance Ltd. and/or its affiliates\n+# SPDX-License-Identifier: MIT\n+\n+.git\n+.venv\n+.pytest_cache\n+__pycache__\n+*.py[cod]\n+build/\n+dist/\n+*.egg-info/\n+models/\n+data/\n+logs/\n+reports/\n+.cache/"}, {"type": "file", "name": "README.md", "path": "README.md", "cat": "sup", "badge": "", "added": 10, "deleted": 1, "desc": {"en": "Add concise Option C Docker build snippet", "zh": "补 Docker 一键构建入口"}, "diff": "@@ -133,5 +133,14 @@ source .venv/bin/activate\n ```\n \n-See [docs/environment.md](docs/environment.md) for full host requirements, exact version pins, and optional kernel precompilation (`tools/precompile_kernels.py`).\n+### Option C — Docker (`linux/amd64` & `linux/arm64`)\n+\n+Thin wrapper over `nvidia/cuda` delegating to `tools/init_rl_node.sh --step env` under `/opt/invariant-kernel`:\n+\n+```bash\n+docker build -f docker/Dockerfile --build-arg TORCH_CUDA_ARCH_LIST=\"10.0a\" -t invariant-kernel:sm100 .\n+# Optional: --build-arg VLLM_SOURCE_BUILD=0 (precompiled vLLM) | --build-arg KERNELS_ONLY=1\n+```\n+\n+See [docs/environment.md](docs/environment.md) for custom base images (`BASE_IMAGE` / `COPY --from`) and pins.\n \n ---"}]}}};
+const TREE = REPORT.tree || null;
+const CAT_COLOR = TREE ? Object.fromEntries(TREE.categories.map(c => [c.id, c.hex])) : {};
+const UI = {
+  en: {
+    all: "All",
+    search: "Search files or notes…",
+    expand: "Expand all",
+    collapse: "Collapse",
+    diffTip: "Click to toggle compact diff",
+    defaultTreeFoot: "Click any folder or file to expand",
+    zeroBadge: "0 diff",
+    empty: q => `No files matching "${q}"`,
+    filesUnit: n => `${n} file${n === 1 ? "" : "s"}`,
+    allReports: "All reports",
+    generatedWith: "Generated with",
+  },
+  zh: {
+    all: "全部",
+    search: "搜索文件或说明…",
+    expand: "全部展开",
+    collapse: "收起",
+    diffTip: "点击展开 / 收起精简 Diff",
+    defaultTreeFoot: "点击目录展开 · 点击文件查看精简 Diff",
+    zeroBadge: "0 改",
+    empty: q => `没有匹配「${q}」的文件`,
+    filesUnit: n => `${n} 文件`,
+    allReports: "全部报告",
+    generatedWith: "由以下工具生成：",
+  },
+};
+
+let curLang = REPORT.default_lang === "zh" ? "zh" : "en";
+let curFilter = "all";
+let curQuery = "";
+
+function t(v) {
+  if (v && typeof v === "object") return String(v[curLang] ?? v.en ?? v.zh ?? "");
+  return String(v || "");
+}
+function allText(v) {
+  if (v && typeof v === "object") return Object.values(v).join(" ");
+  return String(v || "");
+}
+function esc(s) {
+  return String(s || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+function richText(s) {
+  // Safe inline backtick code spans + links inside escaped text.
+  const escaped = esc(s);
+  return escaped.replace(/`([^`]+)`/g, "<code>$1</code>");
+}
+
+function matchNode(node, filter, q) {
+  if (node.type === "note") return filter === "all" && !q;
+  if (node.type === "file") {
+    if (filter !== "all" && node.cat !== filter) return false;
+    if (!q) return true;
+    const hay = `${node.path || node.name} ${allText(node.desc)} ${allText(node.badge)}`.toLowerCase();
+    return hay.includes(q);
+  }
+  return node.children.some(c => matchNode(c, filter, q));
+}
+function statsOf(node, filter, q) {
+  if (node.type === "note") return { n: 0, a: 0, d: 0 };
+  if (node.type === "file") {
+    if (!matchNode(node, filter, q)) return { n: 0, a: 0, d: 0 };
+    return { n: 1, a: Number(node.added || 0), d: Number(node.deleted || 0) };
+  }
+  return node.children.reduce((acc, c) => {
+    const s = statsOf(c, filter, q);
+    return { n: acc.n + s.n, a: acc.a + s.a, d: acc.d + s.d };
+  }, { n: 0, a: 0, d: 0 });
+}
+function churnHtml(a, d) {
+  if (!a && !d) return "";
+  const parts = [];
+  if (a) parts.push(`<span class="ch-a">+${a}</span>`);
+  if (d) parts.push(`<span class="ch-d">-${d}</span>`);
+  return `<span class="churn">${parts.join("")}</span>`;
+}
+function renderDiffLines(diffText) {
+  return diffText.split("\n").map(line => {
+    const cls = line.startsWith("+") && !line.startsWith("+++") ? "dl-add"
+      : line.startsWith("-") && !line.startsWith("---") ? "dl-del"
+      : line.startsWith("@@") ? "dl-hunk" : "";
+    return `<div class="dl ${cls}">${esc(line)}</div>`;
+  }).join("");
+}
+
+function renderHero() {
+  const ui = UI[curLang];
+  const metaParts = [];
+  if (REPORT.pr_url && REPORT.pr_label) {
+    metaParts.push(`<a class="pr-pill" href="${esc(REPORT.pr_url)}" target="_blank" rel="noopener">${esc(t(REPORT.pr_label))} ↗</a>`);
+  } else if (REPORT.pr_label) {
+    metaParts.push(`<span class="pr-pill">${esc(t(REPORT.pr_label))}</span>`);
+  }
+  if (REPORT.repo) metaParts.push(`<span>${esc(REPORT.repo)}</span>`);
+  if (REPORT.branch) metaParts.push(`<code>${esc(REPORT.branch)}</code>`);
+  if (REPORT.date) metaParts.push(`<span>${esc(REPORT.date)}</span>`);
+  document.getElementById("repo-meta").innerHTML = metaParts.join("");
+
+  const pills = [];
+  if (TREE) {
+    const st = statsOf(TREE.root, "all", "");
+    pills.push(`<span class="stat-pill">${esc(ui.filesUnit(st.n))}</span>`);
+    pills.push(`<span class="stat-pill"><span class="ch-a">+${st.a}</span><span class="ch-d">-${st.d}</span></span>`);
+  }
+  if (REPORT.badge) {
+    pills.push(`<span class="status-pill st-${esc(REPORT.badge_style || "info")}">${esc(t(REPORT.badge))}</span>`);
+  }
+  document.getElementById("stat-pills").innerHTML = pills.join("");
+
+  document.getElementById("hero-title").textContent = t(REPORT.title);
+  const subEl = document.getElementById("hero-sub");
+  const subTxt = t(REPORT.subtitle);
+  if (subTxt) {
+    subEl.style.display = "block";
+    subEl.innerHTML = richText(subTxt);
+  } else {
+    subEl.style.display = "none";
+  }
+
+  const seg = document.getElementById("lang-seg");
+  if (!REPORT.bilingual) {
+    seg.style.display = "none";
+  } else {
+    seg.style.display = "inline-flex";
+    seg.querySelectorAll("button").forEach(b => {
+      b.classList.toggle("on", b.dataset.lang === curLang);
+      b.onclick = () => { if (curLang !== b.dataset.lang) { curLang = b.dataset.lang; renderAll(); } };
+    });
+  }
+}
+
+function renderSummary() {
+  const el = document.getElementById("summary-grid");
+  const cards = REPORT.summary_cards || [];
+  if (!cards.length) { el.style.display = "none"; return; }
+  el.style.display = "grid";
+  el.innerHTML = cards.map(c => {
+    const items = (c.items || []).map(it => `<li>${richText(t(it))}</li>`).join("");
+    return `
+      <div class="card">
+        <div class="card-hdr">
+          <i class="dot" style="background:${esc(c.hex)}"></i>
+          <span>${esc(t(c.title))}</span>
+        </div>
+        <ul>${items}</ul>
+      </div>`;
+  }).join("");
+}
+
+function renderSections() {
+  const host = document.getElementById("custom-sections");
+  const secs = REPORT.sections || [];
+  if (!secs.length) { host.innerHTML = ""; return; }
+  host.innerHTML = secs.map(sec => {
+    let body = "";
+    if (sec.kind === "svg") {
+      const svgRaw = t(sec.svg);
+      const cap = t(sec.caption);
+      body = `<div class="svg-frame">${svgRaw}</div>${cap ? `<p class="svg-caption">${richText(cap)}</p>` : ""}`;
+    } else if (sec.kind === "table") {
+      const ths = (sec.headers || []).map(h => `<th>${esc(t(h))}</th>`).join("");
+      const trs = (sec.rows || []).map(row => {
+        const tds = row.map(cell => {
+          if (cell && typeof cell === "object" && cell.status) {
+            return `<td><span class="status-pill st-${esc(cell.style || "neutral")}">${esc(t(cell.status))}</span></td>`;
+          }
+          return `<td>${richText(t(cell))}</td>`;
+        }).join("");
+        return `<tr>${tds}</tr>`;
+      }).join("");
+      body = `<div class="tbl-wrap"><table class="rep-tbl"><thead><tr>${ths}</tr></thead><tbody>${trs}</tbody></table></div>`;
+    } else if (sec.kind === "bullets") {
+      const lis = (sec.items || []).map(it => `<li style="margin-bottom:6px">${richText(t(it))}</li>`).join("");
+      body = `<ul style="padding-left:18px;font-size:13px;color:var(--muted)">${lis}</ul>`;
+    }
+    const sub = t(sec.subtitle);
+    return `
+      <section class="section">
+        <div class="sec-hdr">
+          <span class="sec-title">${esc(t(sec.title))}</span>
+          ${sub ? `<span class="sec-sub">${esc(sub)}</span>` : ""}
+        </div>
+        <div class="sec-body">${body}</div>
+      </section>`;
+  }).join("");
+}
+
+function renderFilters() {
+  const ui = UI[curLang];
+  const total = statsOf(TREE.root, "all", "").n;
+  const btns = [`<button class="btn ${curFilter === "all" ? "on" : ""}" data-f="all" type="button">${esc(ui.all)} ${total}</button>`];
+  TREE.categories.forEach(c => {
+    const n = statsOf(TREE.root, c.id, "").n;
+    if (!n) return;
+    btns.push(`<button class="btn ${curFilter === c.id ? "on" : ""}" data-f="${esc(c.id)}" type="button"><i class="dot" style="background:${esc(c.hex)}"></i>${esc(t(c.label))} ${n}</button>`);
+  });
+  document.getElementById("filters").innerHTML = btns.join("");
+  document.querySelectorAll("#filters .btn").forEach(b => b.onclick = () => { curFilter = b.dataset.f; renderTree(); });
+}
+
+function renderNode(node, depth = 0) {
+  const ui = UI[curLang];
+  if (node.type === "note") {
+    if (curFilter !== "all" || curQuery) return "";
+    return `<div class="file-row muted-row"><div class="name-col" style="padding-left:${depth * 15}px"><span class="guide"></span><span class="fname">${esc(node.name)}</span><span class="badge">${esc(t(node.badge) || ui.zeroBadge)}</span></div><div class="desc-col">${esc(t(node.desc))}</div></div>`;
+  }
+  const st = statsOf(node, curFilter, curQuery);
+  if (st.n === 0) return "";
+  const pad = depth * 15;
+  const guide = depth > 0 ? `<span class="guide"></span>` : "";
+  const col = CAT_COLOR[node.cat] || "#5F5E5A";
+  if (node.type === "file") {
+    const bTxt = t(node.badge);
+    const bCls = (bTxt === "入口" || bTxt.toLowerCase() === "entry") ? "badge badge-entry" : "badge";
+    const badge = bTxt ? `<span class="${bCls}">${esc(bTxt)}</span>` : "";
+    const hasDiff = Boolean(node.diff);
+    const diffHtml = hasDiff ? `<div class="diff-box">${renderDiffLines(node.diff)}</div>` : "";
+    return `
+      <div class="file-wrap">
+        <div class="file-row ${hasDiff ? "has-diff" : ""}" ${hasDiff ? "data-file-diff" : ""} title="${hasDiff ? esc(ui.diffTip) : ""}">
+          <div class="name-col" style="padding-left:${pad}px">
+            ${guide}<i class="dot" style="background:${esc(col)}"></i>
+            <span class="fname file-name" title="${esc(node.path || node.name)}">${esc(node.name)}</span>
+            ${badge}${churnHtml(st.a, st.d)}
+          </div>
+          <div class="desc-col">${esc(t(node.desc))}</div>
+        </div>
+        ${diffHtml}
+      </div>`;
+  }
+  const isOpen = node.isRoot ? true : ((curFilter !== "all" || curQuery) ? true : !!node.open);
+  const kids = node.children.map(c => renderNode(c, depth + 1)).join("");
+  const dot = node.isRoot ? "" : `<i class="dot" style="background:${esc(col)}"></i>`;
+  return `
+    <div class="dir-wrap">
+      <div class="dir-row" data-dir>
+        <div class="name-col" style="padding-left:${pad}px">
+          ${guide}<span class="twisty ${isOpen ? "open" : ""}">▸</span>
+          ${dot}<span class="fname dir-name" title="${esc(node.name)}">${esc(node.name)}</span>
+          <span class="cnt">${st.n}</span>${churnHtml(st.a, st.d)}
+        </div>
+        <div class="desc-col dir-desc">${esc(t(node.desc))}</div>
+      </div>
+      <div class="children ${isOpen ? "" : "closed"}">${kids}</div>
+    </div>`;
+}
+
+function renderTree() {
+  const sec = document.getElementById("tree-section");
+  if (!TREE) { sec.style.display = "none"; return; }
+  sec.style.display = "block";
+  const ui = UI[curLang];
+  renderFilters();
+  document.getElementById("search").placeholder = ui.search;
+  document.getElementById("btn-expand").textContent = ui.expand;
+  document.getElementById("btn-collapse").textContent = ui.collapse;
+  document.getElementById("tree-title").textContent = t(TREE.title);
+  document.getElementById("tree-sub").textContent = t(TREE.subtitle);
+  document.getElementById("foot-note").textContent = t(TREE.footer_note) || ui.defaultTreeFoot;
+  document.getElementById("legend").innerHTML = TREE.categories
+    .filter(c => t(c.legend))
+    .map(c => `<span class="lg"><i class="dot" style="background:${esc(c.hex)}"></i>${esc(t(c.legend))}</span>`).join("");
+
+  const html = renderNode(TREE.root, 0);
+  document.getElementById("tree").innerHTML = html || `<div class="empty">${esc(ui.empty(curQuery))}</div>`;
+  document.querySelectorAll("[data-dir]").forEach(row => {
+    row.onclick = () => {
+      const ch = row.nextElementSibling;
+      const closed = ch.classList.toggle("closed");
+      row.querySelector(".twisty").classList.toggle("open", !closed);
+    };
+  });
+  document.querySelectorAll("[data-file-diff]").forEach(row => {
+    row.onclick = () => { row.nextElementSibling.classList.toggle("open"); };
+  });
+}
+
+function renderFooter() {
+  const ui = UI[curLang];
+  document.getElementById("foot-left").innerHTML =
+    `${esc(ui.generatedWith)} <a href="https://github.com/Zoey-Cheng/pr-report" target="_blank" rel="noopener">pr-report</a>`;
+  const rightLinks = [];
+  if (REPORT.index_href) {
+    rightLinks.push(`<a href="${esc(REPORT.index_href)}">${esc(ui.allReports)}</a>`);
+  }
+  if (REPORT.pr_url) {
+    rightLinks.push(`<a href="${esc(REPORT.pr_url)}" target="_blank" rel="noopener">GitHub PR ↗</a>`);
+  }
+  document.getElementById("foot-right").innerHTML = rightLinks.join(" · ");
+}
+
+function setAllOpen(open) {
+  if (!TREE) return;
+  (function walk(n, isRoot) {
+    if (n.type === "dir") { if (!isRoot) n.open = open; n.children.forEach(c => walk(c, false)); }
+  })(TREE.root, true);
+  curFilter = "all";
+  curQuery = "";
+  document.getElementById("search").value = "";
+  renderTree();
+}
+
+function renderAll() {
+  document.documentElement.lang = curLang === "zh" ? "zh-CN" : "en";
+  renderHero();
+  renderSummary();
+  renderSections();
+  renderTree();
+  renderFooter();
+}
+
+document.getElementById("search").oninput = e => { curQuery = e.target.value.trim().toLowerCase(); renderTree(); };
+document.getElementById("btn-expand").onclick = () => setAllOpen(true);
+document.getElementById("btn-collapse").onclick = () => setAllOpen(false);
+renderAll();
+</script>
+</body>
+</html>
