@@ -24,8 +24,8 @@
         "tag": { "en": "Source Build", "zh": "源码编修复" },
         "color": "",
         "text": {
-          "en": "Keep `src/` and `uv.lock` untouched; in `init_rl_node.sh`, defer locked `verl` until after DeepGEMM builds (avoiding `scripts/` shadowing), add a fail-fast guard + CPU tests, and enable `aarch64` wheel lookup.",
-          "zh": "不动 `src/` 与 `uv.lock`，在 `init_rl_node.sh` 中将锁定 `verl` 延后到 DeepGEMM 编完再装（根治 `scripts/` 遮蔽冲突），加编译入口秒检与单测，并补齐 `aarch64` 查找。"
+          "en": "Keep `src/` and `uv.lock` untouched; installing `verl` first drops a top-level `scripts/` package that shadows DeepGEMM during vLLM source builds, so `init_rl_node.sh` reorders install to build vLLM/DeepGEMM before locked `verl` (with entry guard + tests), plus `aarch64` lookup.",
+          "zh": "不动 `src/` 与 `uv.lock`；原顺序先装 `verl` 会带入顶层 `scripts/` 导致后续源码编 vLLM/DeepGEMM 撞包，故在 `init_rl_node.sh` 改为先编完再装锁定 `verl`（配入口防呆与单测），并补齐 `aarch64` 查找。"
         }
       },
       {
@@ -127,7 +127,10 @@
         "path": "tools/init_rl_node.sh",
         "cat": "core",
         "badge": { "en": "Core", "zh": "核心" },
-        "desc": { "en": "Defer locked verl + aarch64 lookup", "zh": "延后装 verl + ARM64 识别" }
+        "desc": {
+          "en": "Reorder install (build vLLM/DeepGEMM before locked verl) + aarch64 lookup",
+          "zh": "调整安装顺序（先编 vLLM/DeepGEMM 再装 verl）+ ARM64 识别"
+        }
       },
       {
         "path": "tools/release/prepare_vllm_release.py",
