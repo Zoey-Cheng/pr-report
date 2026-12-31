@@ -12,19 +12,19 @@
   </defs>
   <rect x="0" y="0" width="820" height="252" fill="#FAF9F5" rx="8"/>
 
-  <!-- Left: 3-Layer Repo Scope Boundary -->
+  <!-- Left: Scope Boundary -->
   <rect x="16" y="20" width="468" height="46" rx="7" fill="#F1EFE8" stroke="#888780" stroke-width="1" stroke-dasharray="5 3"/>
   <text x="84" y="48" font-size="12" font-weight="500" fill="#5F5E5A" text-anchor="middle">核心代码与锁</text>
   <text x="268" y="48" font-size="11" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#5F5E5A" text-anchor="middle">src/ · uv.lock · patches/ · configs/</text>
   <rect x="406" y="32" width="66" height="22" rx="11" fill="#FFFFFF" stroke="#B4B2A9"/>
-  <text x="439" y="47" font-size="10.5" fill="#5F5E5A" text-anchor="middle">不碰</text>
+  <text x="439" y="47" font-size="10.5" fill="#5F5E5A" text-anchor="middle">不动</text>
 
   <line x1="16" y1="88" x2="484" y2="88" stroke="#993C1D" stroke-width="1.5" stroke-dasharray="6 4"/>
-  <rect x="154" y="77" width="192" height="22" rx="11" fill="#FAECE7" stroke="#993C1D"/>
-  <text x="250" y="92" font-size="11" font-weight="500" fill="#712B13" text-anchor="middle">PR #14 仅动环境层（7 文件）</text>
+  <rect x="138" y="77" width="224" height="22" rx="11" fill="#FAECE7" stroke="#993C1D"/>
+  <text x="250" y="92" font-size="11" font-weight="500" fill="#712B13" text-anchor="middle">PR #14 只改打包与安装脚本（7 文件）</text>
 
   <rect x="16" y="112" width="468" height="48" rx="7" fill="#EEEDFE" stroke="#534AB7" stroke-width="1.4"/>
-  <text x="84" y="141" font-size="12" font-weight="500" fill="#3C3489" text-anchor="middle">1. 薄壳容器</text>
+  <text x="84" y="141" font-size="12" font-weight="500" fill="#3C3489" text-anchor="middle">1. 容器打包</text>
   <text x="268" y="141" font-size="11" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#3C3489" text-anchor="middle">docker/Dockerfile · .dockerignore</text>
   <rect x="406" y="125" width="66" height="22" rx="11" fill="#FFFFFF" stroke="#534AB7"/>
   <text x="439" y="140" font-size="10.5" font-weight="500" fill="#3C3489" text-anchor="middle">新增 75 行</text>
@@ -32,40 +32,39 @@
   <line x1="250" y1="160" x2="250" y2="178" stroke="#534AB7" stroke-width="1.4" marker-end="url(#ap)"/>
 
   <rect x="16" y="180" width="468" height="48" rx="7" fill="#E6F1FB" stroke="#185FA5" stroke-width="1.4"/>
-  <text x="84" y="209" font-size="12" font-weight="500" fill="#0C447C" text-anchor="middle">2. 源码编顺序</text>
+  <text x="84" y="209" font-size="12" font-weight="500" fill="#0C447C" text-anchor="middle">2. 安装与测试</text>
   <text x="268" y="209" font-size="11" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#0C447C" text-anchor="middle">tools/ · tests/vllm/ · docs/ (5)</text>
   <rect x="406" y="193" width="66" height="22" rx="11" fill="#FFFFFF" stroke="#185FA5"/>
-  <text x="439" y="208" font-size="10.5" font-weight="500" fill="#0C447C" text-anchor="middle">调序+单测</text>
+  <text x="439" y="208" font-size="10.5" font-weight="500" fill="#0C447C" text-anchor="middle">调序+检查</text>
 
-  <!-- Right: Before vs After Install Order -->
+  <!-- Right: Build Flow -->
   <rect x="504" y="16" width="300" height="220" rx="9" fill="#FFFFFF" stroke="#185FA5" stroke-width="1.2"/>
-  <text x="654" y="38" font-size="12" font-weight="500" fill="#0C447C" text-anchor="middle">Docker 构建链路：旧流程 vs 新流程</text>
+  <text x="654" y="38" font-size="12" font-weight="500" fill="#0C447C" text-anchor="middle">构建顺序：旧流程 vs 新流程</text>
 
-  <!-- Before Row (Coral) -->
+  <!-- Before Row -->
   <rect x="518" y="49" width="272" height="58" rx="6" fill="#FAECE7" stroke="#993C1D" stroke-width="1"/>
-  <text x="530" y="66" font-size="10.5" font-weight="500" fill="#712B13">旧顺序（报错）：先装 verl 带入 scripts/ 撞包</text>
+  <text x="530" y="66" font-size="10.5" font-weight="500" fill="#712B13">旧顺序（报错）：先装 verl，scripts/ 同名冲突</text>
   <rect x="528" y="74" width="110" height="24" rx="4" fill="#FFFFFF" stroke="#993C1D" stroke-width="0.8"/>
   <text x="583" y="90" font-size="10.5" fill="#712B13" text-anchor="middle">uv sync（含 verl）</text>
   <line x1="638" y1="86" x2="654" y2="86" stroke="#993C1D" stroke-width="1.3" marker-end="url(#ac)"/>
   <rect x="658" y="74" width="122" height="24" rx="4" fill="#FFFFFF" stroke="#993C1D" stroke-width="0.8"/>
   <text x="719" y="90" font-size="10.5" fill="#993C1D" text-anchor="middle">编 vLLM/DeepGEMM ✗</text>
 
-  <!-- After Row (Blue/Purple) -->
+  <!-- After Row -->
   <rect x="518" y="116" width="272" height="108" rx="6" fill="#E6F1FB" stroke="#185FA5" stroke-width="1.2"/>
-  <text x="530" y="133" font-size="10.5" font-weight="500" fill="#0C447C">新顺序（通过）：调序编完 + 放对 FLA + 体检</text>
+  <text x="530" y="133" font-size="10.5" font-weight="500" fill="#0C447C">新顺序（通过）：先编完再装 verl + FLA + 体检</text>
   <rect x="528" y="142" width="74" height="40" rx="4" fill="#FFFFFF" stroke="#185FA5" stroke-width="0.8"/>
   <text x="565" y="159" font-size="10.2" font-weight="500" fill="#0C447C" text-anchor="middle">1. uv sync</text>
-  <text x="565" y="174" font-size="9.8" fill="#185FA5" text-anchor="middle">暂跳过 verl</text>
+  <text x="565" y="174" font-size="9.8" fill="#185FA5" text-anchor="middle">先跳过 verl</text>
   <line x1="602" y1="162" x2="614" y2="162" stroke="#185FA5" stroke-width="1.3" marker-end="url(#ab)"/>
   <rect x="618" y="142" width="84" height="40" rx="4" fill="#EEEDFE" stroke="#534AB7" stroke-width="0.9"/>
-  <text x="660" y="159" font-size="10.2" font-weight="500" fill="#3C3489" text-anchor="middle">2. 自编 vLLM</text>
+  <text x="660" y="159" font-size="10.2" font-weight="500" fill="#3C3489" text-anchor="middle">2. 编 vLLM</text>
   <text x="660" y="174" font-size="9.8" fill="#534AB7" text-anchor="middle">+ DeepGEMM</text>
   <line x1="702" y1="162" x2="714" y2="162" stroke="#185FA5" stroke-width="1.3" marker-end="url(#ab)"/>
   <rect x="718" y="142" width="62" height="40" rx="4" fill="#FFFFFF" stroke="#185FA5" stroke-width="0.8"/>
   <text x="749" y="159" font-size="10.2" font-weight="500" fill="#0C447C" text-anchor="middle">3. 装 verl</text>
   <text x="749" y="174" font-size="9.8" fill="#185FA5" text-anchor="middle">锁定版 ✓</text>
 
-  <!-- Step 4: FLA checkout + GPU-less check -->
   <rect x="528" y="190" width="252" height="25" rx="4" fill="#FFFFFF" stroke="#185FA5" stroke-width="0.8"/>
-  <text x="654" y="206" font-size="9.8" fill="#0C447C" text-anchor="middle">4. FLA 放 third_party/ · 无 GPU 体检 ✓</text>
+  <text x="654" y="206" font-size="9.8" fill="#0C447C" text-anchor="middle">4. FLA 放 third_party/ · 无卡体检 ✓</text>
 </svg>

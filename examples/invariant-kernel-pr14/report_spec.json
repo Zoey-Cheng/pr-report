@@ -7,59 +7,51 @@
   "date": "2026-12-31",
   "index_href": "./index.html",
   "title": {
-    "en": "Support multi-arch setup: Dockerfile, vLLM source build, and aarch64",
-    "zh": "支持多架构环境配置：薄壳 Dockerfile、vLLM 源码编与 aarch64"
+    "en": "Support multi-arch Docker setup: Dockerfile, vLLM source build, and arm64",
+    "zh": "支持多架构 Docker 打包：Dockerfile、vLLM 源码编译与 arm64"
   },
   "thesis": {
     "points": [
       {
-        "tag": { "en": "Problem", "zh": "问题" },
+        "tag": { "en": "Problem", "zh": "背景问题" },
         "color": "gray",
         "text": {
-          "en": "Cluster drivers and arch vary (e.g., CUDA 13.0 cap or aarch64); prebuilt vLLM wheels fail to install or hit PTX errors.",
-          "zh": "集群驱动与架构不一（如仅到 CUDA 13.0 或 aarch64），预编 vLLM 常装不上或报 PTX 错。"
+          "en": "Clusters vary in CUDA drivers and CPU arch (x86 / arm64); prebuilt vLLM wheels fail to install or hit PTX errors.",
+          "zh": "不同集群的 CUDA 驱动和架构（x86 / arm64）不一样，直接装官方预编好的 vLLM 经常装不上或报 PTX 错。"
         }
       },
       {
-        "tag": { "en": "1 · Thin Docker", "zh": "1 · 薄壳 Docker" },
+        "tag": { "en": "1 · Dockerfile", "zh": "1 · 新增镜像" },
         "color": "",
         "bullets": [
           {
-            "en": "For drivers incompatible with PyPI prebuilt vLLM wheels, add a 75-line `docker/Dockerfile` entry to build vLLM from source against local CUDA 13.",
-            "zh": "针对驱动不兼容 PyPI 预编 vLLM 的环境，新增 75 行 `docker/Dockerfile`，支持按本地 CUDA 13 源码自编 vLLM。"
-          },
-          {
-            "en": "Recommends `nvidia/cuda:13.0.3` as a reference base image, or build on / `COPY --from` into your own base image via `/opt/invariant-kernel`.",
-            "zh": "默认推荐 `nvidia/cuda:13.0.3` 参考基础镜像，也可换 `BASE_IMAGE` 或经 `/opt/invariant-kernel`（`COPY --from`）装进已有镜像。"
+            "en": "Add a 75-line `docker/Dockerfile` on top of `nvidia/cuda:13.0.3` that calls `init_rl_node.sh` to build the full env (or reuse via `COPY --from`).",
+            "zh": "新增 75 行 `docker/Dockerfile`，基于 `nvidia/cuda:13.0.3` 调现有 `init_rl_node.sh` 打新镜像（也可用 `COPY --from` 复用到已有镜像）。"
           }
         ]
       },
       {
-        "tag": { "en": "2 · Reorder Build", "zh": "2 · 修改构造顺序" },
+        "tag": { "en": "2 · Build Order", "zh": "2 · 调整顺序" },
         "color": "blue",
         "bullets": [
           {
-            "en": "Keep `src/` & `uv.lock` untouched; old order installed `verl` first (`scripts/` shadowed DeepGEMM).",
-            "zh": "不动 `src/` 与 `uv.lock`；旧顺序先装 `verl` 带入 `scripts/`，导致编 vLLM/DeepGEMM 撞包。"
-          },
-          {
-            "en": "Reorder `init_rl_node.sh`: `skip verl -> build vLLM & DeepGEMM -> install locked verl` + `aarch64` lookup.",
-            "zh": "改为 `跳过 verl -> 自编 vLLM/DeepGEMM -> 装回锁定 verl`，并补 `aarch64` 识别。"
+            "en": "Keep `src/` and `uv.lock` untouched; skip `verl` while building vLLM/DeepGEMM so `verl`'s `scripts/` does not conflict, then install locked `verl` + arm64 wheel lookup.",
+            "zh": "不动 `src/` 和 `uv.lock`；源码编 vLLM 前先跳过 `verl`（避免 `scripts/` 同名冲突），编完再装锁定版 `verl`，并兼容 arm64。"
           }
         ]
       },
       {
-        "tag": { "en": "3 · Guard & Tests", "zh": "3 · 防呆与单测" },
+        "tag": { "en": "3 · Checks", "zh": "3 · 过滤与体检" },
         "color": "gray",
         "text": {
-          "en": "Add entry check (`prepare_vllm_release.py`) and lightweight CPU tests to prevent the install-order bug in #2 from regressing.",
-          "zh": "在编译入口加冲突拦截并补轻量 CPU 单测，防止 `2` 中安装顺序导致的 bug 回归。"
+          "en": "Filter local files (`.dockerignore`), clean build caches, place FLA in `third_party/`, reuse `init_rl_node.sh --check` without GPUs, and add 13 CPU CI tests.",
+          "zh": "过滤本地杂物、删干净构建缓存、放对 FLA 源码目录，构建末尾直接复用 `init_rl_node.sh --check` 做无卡体检，并补 13 条 CI 自动测试。"
         }
       }
     ],
     "verify_label": { "en": "Verified", "zh": "验证" },
     "verify_strip": [
-      { "label": { "en": "CPU 13/13", "zh": "单测 13/13" }, "style": "pass" },
+      { "label": { "en": "CI 13/13 · PASS", "zh": "CI 单测 13/13" }, "style": "pass" },
       { "label": { "en": "B200 · PASS", "zh": "B200 · 通过" }, "style": "pass" },
       { "label": { "en": "GB300 · PASS", "zh": "GB300 · 通过" }, "style": "pass" },
       { "label": { "en": "H20/H100 · PASS", "zh": "H20/H100 · 通过" }, "style": "pass" }
@@ -68,7 +60,7 @@
   "sections": [
     {
       "kind": "svg",
-      "title": { "en": "1. Change Scope", "zh": "1. 改动定位" },
+      "title": { "en": "1. Change Scope & Build Flow", "zh": "1. 改动范围与构建顺序" },
       "svg_file": {
         "en": "scope_en.svg",
         "zh": "scope_zh.svg"
@@ -77,72 +69,72 @@
     {
       "kind": "table",
       "title": {
-        "en": "2. After Review Feedback: What Was Wrong → What Changed",
-        "zh": "2. 收到 Review 后改了啥：原问题 → 改法"
+        "en": "2. Fixes After Review Feedback",
+        "zh": "2. 收到 Review 后补了哪些口子"
       },
       "subtitle": {
-        "en": "Commits 830a89c & 140feff · 3 items from @zzhhjjj + 2 audit fixes",
-        "zh": "830a89c + 140feff · 3 条 @zzhhjjj 意见 + 2 处自审补洞"
+        "en": "Commits 830a89c & 140feff · 3 items from @zzhhjjj + 2 checks we caught",
+        "zh": "830a89c + 140feff · 闭环 @zzhhjjj 3 条意见 + 顺手补 2 处漏网问题"
       },
       "headers": [
         { "en": "File", "zh": "文件" },
-        { "en": "Before (Problem)", "zh": "原来有什么问题" },
-        { "en": "After (Fix)", "zh": "现在改了什么" }
+        { "en": "Original Gap", "zh": "原来有什么问题" },
+        { "en": "Fix", "zh": "现在怎么补上" }
       ],
       "rows": [
         [
           { "en": "`.dockerignore`", "zh": "`.dockerignore`" },
           {
-            "en": "Missed secrets/weights; no `**/` missed subdirs",
-            "zh": "漏排密钥/权重；无 `**/` 排不掉子目录"
+            "en": "Local secrets/weights not all ignored; nested dirs missed",
+            "zh": "本地密钥/日志/权重没全过滤，子目录里的也没排掉"
           },
           {
-            "en": "Added `**/` recursive rules; root-anchored `/models/`",
-            "zh": "补密钥/权重加 `**/`；`/models/` 根锚定防误伤"
+            "en": "Add `**/` rules for nested files; keep tracked source dirs",
+            "zh": "用 `**/` 把子目录密钥/权重也排掉，保留源码目录"
           }
         ],
         [
           { "en": "`docker/Dockerfile`", "zh": "`docker/Dockerfile`" },
           {
-            "en": "Left `uv`/`ccache` cache; wrong FLA runtime path",
-            "zh": "`uv`/`ccache` 漏删；FLA 路径运行时找不到"
+            "en": "`uv`/`ccache` caches left behind; FLA cloned to wrong path",
+            "zh": "下载/编译缓存目录没对上漏删；FLA 源码放歪了目录"
           },
           {
-            "en": "Purge `uv`+`ccache` in layer; FLA under `third_party/`",
-            "zh": "同层清 `uv`+`ccache`；FLA 放 `third_party/`"
+            "en": "Unify & delete caches in one layer; put FLA in `third_party/`",
+            "zh": "临时缓存统一放一处并删干净；FLA 放到 `third_party/`"
           }
         ],
         [
           { "en": "`tools/init_rl_node.sh`", "zh": "`tools/init_rl_node.sh`" },
           {
-            "en": "Smoke import only; full check skipped `deep_gemm`",
-            "zh": "构建只测 import；全量模式漏验 `deep_gemm`"
+            "en": "Build only ran simple import; did not reuse full env check",
+            "zh": "打镜像只测了简单 import，没复用仓库完整环境体检"
           },
           {
-            "en": "Reuse `--check --step env` + GPU-less `.so` fallback",
-            "zh": "复用 `--check --step env` + 无 GPU 静态验 `.so`"
+            "en": "Reuse `--check --step env`; check files statically without GPU",
+            "zh": "复用 `--check --step env`，没显卡时改为静态查文件"
           }
         ],
         [
           { "en": "`prepare_vllm_release.py` · `docs`", "zh": "`prepare_vllm_release.py` · `docs`" },
           {
-            "en": "Checked `lib/` only; doc missed `libnuma-dev`",
-            "zh": "撞包只查 `lib/` 漏 `lib64/`；文档缺 `libnuma-dev`"
+            "en": "Conflict check missed `lib64/`; docs missed `libnuma-dev`",
+            "zh": "同名冲突只查了 `lib/` 漏了 `lib64/`；文档缺 `libnuma-dev`"
           },
           {
-            "en": "Glob `lib*/`; doc adds `libnuma-dev` & `VIRTUAL_ENV`",
-            "zh": "改查 `lib*/`；文档补 `libnuma-dev` 和 `VIRTUAL_ENV`"
+            "en": "Check both `lib/` & `lib64/`; add `libnuma-dev` & `VIRTUAL_ENV`",
+            "zh": "`lib/` 和 `lib64/` 都查；文档补全依赖包和环境变量"
           }
         ],
         [
           { "en": "`test_prepare_vllm_release.py`", "zh": "`test_prepare_vllm_release.py`" },
           {
-            "en": "New ignore / `--check` / `aarch64` paths untested",
-            "zh": "新改的 ignore / `--check` / `aarch64` 没单测"
+            "en": "New ignore, `--check`, and arm64 paths had no CI tests",
+            "zh": "上面新加的过滤、体检和 arm64 逻辑没有自动测试"
           },
           {
-            "en": "Expanded to 13/13 CPU tests (CI green)",
-            "zh": "补齐 13/13 纯 CPU 单测，CI 全绿"
+            "en": "Add 13 CPU-only CI tests so regressions fail fast",
+            "zh": "补到 13 条无卡 CI 自动测试，改坏直接标红"
           }
         ]
       ]
@@ -155,12 +147,12 @@
       "zh": "仓库根目录"
     },
     "title": {
-      "en": "3. Diff Tree (7 files · +559/-15)",
+      "en": "3. Changed Files (7 files · +559/-15)",
       "zh": "3. 改动目录树（7 文件 · +559/-15）"
     },
     "subtitle": {
-      "en": "Click file to preview diff",
-      "zh": "点文件展开精简 Diff"
+      "en": "Click any file to view diff",
+      "zh": "点文件展开 Diff"
     },
     "footer_note": {
       "en": "Blue +added · Coral -removed",
@@ -169,9 +161,9 @@
     "categories": [
       {
         "id": "core",
-        "label": { "en": "Core & Docker", "zh": "核心与镜像" },
+        "label": { "en": "Docker & Scripts", "zh": "镜像与脚本" },
         "color": "purple",
-        "legend": { "en": "Core & Docker", "zh": "核心与镜像" }
+        "legend": { "en": "Docker & Scripts", "zh": "镜像与脚本" }
       },
       {
         "id": "sup",
@@ -182,9 +174,9 @@
     ],
     "zero_change_notes": [
       {
-        "name": "src/ · uv.lock · configs/",
-        "badge": { "en": "0 diff", "zh": "0 改" },
-        "desc": { "en": "Kernels, pins, and recipes untouched", "zh": "算子、依赖锁与配方不动" }
+        "name": "src/ · uv.lock · patches/ · configs/",
+        "badge": { "en": "0 diff", "zh": "不动" },
+        "desc": { "en": "Kernels, lockfile, patches, and configs untouched", "zh": "核心算子、依赖锁、patch 和配置都不动" }
       }
     ],
     "default_open_dirs": [
@@ -196,33 +188,39 @@
       "docs/"
     ],
     "dir_descs": {
-      "docker/": { "en": "Thin container entry", "zh": "薄壳镜像入口" },
-      "docs/": { "en": "Docker build docs", "zh": "构建文档" },
-      "tests/": { "en": "CPU regression tests", "zh": "防回归单测" },
-      "tests/vllm/": { "en": "Source-build guards", "zh": "源码编校验" },
-      "tools/": { "en": "Bootstrap fixes", "zh": "启动脚本修复" },
-      "tools/release/": { "en": "Build entry guard", "zh": "编译入口防呆" }
+      "docker/": { "en": "Container build", "zh": "镜像构建" },
+      "docs/": { "en": "Docs", "zh": "文档" },
+      "tests/": { "en": "Automated tests", "zh": "自动测试" },
+      "tests/vllm/": { "en": "Build & install tests", "zh": "打包与安装测试" },
+      "tools/": { "en": "Install & build scripts", "zh": "安装与编译脚本" },
+      "tools/release/": { "en": "Build entry", "zh": "编译入口" }
     },
     "files": [
       {
         "path": "docker/Dockerfile",
         "cat": "core",
         "badge": { "en": "Entry", "zh": "入口" },
-        "desc": { "en": "75-line thin shell -> /opt/invariant-kernel (cache purge, FLA path, --check)", "zh": "75 行薄壳入口（清 uv/ccache、FLA 路径、无 GPU 校验）" }
+        "desc": {
+          "en": "Build env on CUDA base, clean caches, place FLA, run GPU-less check",
+          "zh": "基于 CUDA 镜像装环境、清缓存、放对 FLA 并做无卡体检"
+        }
       },
       {
         "path": ".dockerignore",
         "cat": "core",
         "badge": "",
-        "desc": { "en": "Recursive **/ rules for secrets/caches/weights; root-anchored top dirs", "zh": "递归 **/ 排密钥/缓存/权重，顶层目录根锚定" }
+        "desc": {
+          "en": "Exclude local secrets, logs, caches, and weights during docker build",
+          "zh": "打镜像时排除本地密钥、日志、缓存和模型权重"
+        }
       },
       {
         "path": "tools/init_rl_node.sh",
         "cat": "core",
         "badge": { "en": "Core", "zh": "核心" },
         "desc": {
-          "en": "Defer locked verl on source builds, aarch64 lookup & --check --step env",
-          "zh": "源码编延迟装 verl、ARM64 识别、无 GPU --check --step env"
+          "en": "Build vLLM before verl; support arm64; add GPU-less env check",
+          "zh": "先编 vLLM 再装 verl；兼容 arm64；支持无卡环境体检"
         }
       },
       {
@@ -230,8 +228,8 @@
         "cat": "core",
         "badge": { "en": "Core", "zh": "核心" },
         "desc": {
-          "en": "Fail fast before vLLM source build if verl's scripts/ shadows DeepGEMM",
-          "zh": "源码编前检测 verl 的 scripts/ 撞包并立即报错"
+          "en": "Fail fast before vLLM build if scripts/ conflicts (lib/ & lib64/)",
+          "zh": "编 vLLM 前先查 scripts/ 同名冲突（同时查 lib 和 lib64）"
         }
       },
       {
@@ -239,21 +237,27 @@
         "cat": "sup",
         "badge": { "en": "Test", "zh": "单测" },
         "desc": {
-          "en": "13 CPU tests: scripts/ guard, .dockerignore, --check, libcuda fallback, aarch64",
-          "zh": "13 条 CPU 单测：撞包拦截、ignore、--check、无 libcuda 回退、aarch64"
+          "en": "13 CPU CI tests: ignore rules, env check, arm64, conflict guard",
+          "zh": "13 条无卡 CI 测试：过滤规则、环境体检、arm64、冲突拦截"
         }
       },
       {
         "path": "README.md",
         "cat": "sup",
         "badge": "",
-        "desc": { "en": "Add Option C Docker snippet", "zh": "补 Docker 构建入口" }
+        "desc": {
+          "en": "Add Docker build quickstart command",
+          "zh": "补一条 Docker 构建示例命令"
+        }
       },
       {
         "path": "docs/environment.md",
         "cat": "sup",
         "badge": "",
-        "desc": { "en": "Document knobs & COPY --from", "zh": "补构建参数与复用说明" }
+        "desc": {
+          "en": "Document build args, system packages, and COPY --from usage",
+          "zh": "说明构建参数、系统依赖包和 COPY --from 复用写法"
+        }
       }
     ]
   }
