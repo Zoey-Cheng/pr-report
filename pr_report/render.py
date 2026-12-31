@@ -195,35 +195,21 @@ HTML_TEMPLATE = """<!doctype html>
       line-height: 1.5;
     }
 
-    /* Top-Down Thesis ("总") + Compact Verification Strip */
-    .thesis {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-left: 3px solid var(--purple-600);
-      border-radius: 10px;
-      padding: 14px 18px;
+    /* Inline concise overview inside Hero */
+    .hero-overview {
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 6px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
     }
-    .thesis-lead {
-      font-size: 14px;
-      font-weight: 500;
-      color: var(--text);
-      line-height: 1.5;
-    }
-    .thesis-points {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-      gap: 8px 16px;
-    }
-    .tp-item {
+    .ho-row {
       display: flex;
-      align-items: flex-start;
+      align-items: baseline;
       gap: 8px;
-      font-size: 12.8px;
+      font-size: 13px;
       color: var(--muted);
-      line-height: 1.48;
+      line-height: 1.45;
     }
     .tp-tag {
       font-size: 11px;
@@ -231,7 +217,6 @@ HTML_TEMPLATE = """<!doctype html>
       padding: 1px 7px;
       border-radius: 4px;
       flex-shrink: 0;
-      margin-top: 1px;
       background: var(--purple-50);
       color: var(--purple-800);
     }
@@ -240,10 +225,9 @@ HTML_TEMPLATE = """<!doctype html>
     .verify-strip {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       flex-wrap: wrap;
-      padding-top: 10px;
-      border-top: 1px solid var(--border);
+      padding-top: 6px;
       font-size: 12px;
       color: var(--muted);
     }
@@ -251,8 +235,7 @@ HTML_TEMPLATE = """<!doctype html>
     .vs-chip {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
-      padding: 2px 9px;
+      padding: 1px 8px;
       border-radius: 999px;
       font-size: 11.5px;
       background: var(--surface-alt);
@@ -554,9 +537,8 @@ HTML_TEMPLATE = """<!doctype html>
     </div>
     <h1 class="hero-title" id="hero-title"></h1>
     <p class="hero-sub" id="hero-sub" style="display:none"></p>
+    <div class="hero-overview" id="thesis-box" style="display:none"></div>
   </header>
-
-  <section class="thesis" id="thesis-box" style="display:none"></section>
 
   <section class="summary-grid" id="summary-grid" style="display:none"></section>
 
@@ -735,14 +717,10 @@ function renderThesis() {
   if (!th) { el.style.display = "none"; return; }
   el.style.display = "flex";
   const parts = [];
-  if (th.lead) parts.push(`<div class="thesis-lead">${richText(t(th.lead))}</div>`);
-  const pts = th.points || [];
-  if (pts.length) {
-    const items = pts.map(p =>
-      `<div class="tp-item"><span class="tp-tag ${esc(p.color || "")}">${esc(t(p.tag))}</span><span>${richText(t(p.text))}</span></div>`
-    ).join("");
-    parts.push(`<div class="thesis-points">${items}</div>`);
-  }
+  if (th.lead) parts.push(`<div class="ho-row" style="color:var(--text);font-weight:500">${richText(t(th.lead))}</div>`);
+  (th.points || []).forEach(p => {
+    parts.push(`<div class="ho-row"><span class="tp-tag ${esc(p.color || "")}">${esc(t(p.tag))}</span><span>${richText(t(p.text))}</span></div>`);
+  });
   const vs = th.verify_strip || [];
   if (vs.length) {
     const lbl = t(th.verify_label) || (curLang === "zh" ? "验证" : "Verified");

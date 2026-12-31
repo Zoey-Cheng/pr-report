@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 272" width="820" height="272">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 206" width="820" height="206">
   <defs>
     <marker id="ab" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto">
       <path d="M1.5 1.8 L8.5 5 L1.5 8.2" fill="none" stroke="#185FA5" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
@@ -7,63 +7,47 @@
       <path d="M1.5 1.8 L8.5 5 L1.5 8.2" fill="none" stroke="#534AB7" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
     </marker>
   </defs>
-  <rect x="0" y="0" width="820" height="272" fill="#FAF9F5" rx="8"/>
+  <rect x="0" y="0" width="820" height="206" fill="#FAF9F5" rx="8"/>
 
-  <!-- Left: Repo Scope Boundary -->
-  <!-- Untouched Layer 1 -->
-  <rect x="16" y="16" width="530" height="38" rx="7" fill="#F1EFE8" stroke="#888780" stroke-width="1" stroke-dasharray="5 3"/>
-  <text x="112" y="40" font-size="12.5" font-weight="500" fill="#5F5E5A" text-anchor="middle">Kernels &amp; Models</text>
-  <text x="328" y="40" font-size="11.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#5F5E5A" text-anchor="middle">src/ · configs/ · experiments/</text>
-  <rect x="466" y="24" width="68" height="22" rx="11" fill="#FFFFFF" stroke="#B4B2A9"/>
-  <text x="500" y="39" font-size="11" fill="#5F5E5A" text-anchor="middle">Untouched</text>
+  <!-- Left: 3-Layer Scope Boundary -->
+  <rect x="16" y="16" width="528" height="40" rx="7" fill="#F1EFE8" stroke="#888780" stroke-width="1" stroke-dasharray="5 3"/>
+  <text x="108" y="41" font-size="12.5" font-weight="500" fill="#5F5E5A" text-anchor="middle">Core &amp; Pins</text>
+  <text x="322" y="41" font-size="11.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#5F5E5A" text-anchor="middle">src/ · uv.lock · patches/ · configs/</text>
+  <rect x="464" y="25" width="68" height="22" rx="11" fill="#FFFFFF" stroke="#B4B2A9"/>
+  <text x="498" y="40" font-size="11" fill="#5F5E5A" text-anchor="middle">Untouched</text>
 
-  <!-- Untouched Layer 2 -->
-  <rect x="16" y="62" width="530" height="38" rx="7" fill="#F1EFE8" stroke="#888780" stroke-width="1" stroke-dasharray="5 3"/>
-  <text x="112" y="86" font-size="12.5" font-weight="500" fill="#5F5E5A" text-anchor="middle">Pins &amp; Patches</text>
-  <text x="328" y="86" font-size="11.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#5F5E5A" text-anchor="middle">uv.lock · pyproject.toml · patches/</text>
-  <rect x="466" y="70" width="68" height="22" rx="11" fill="#FFFFFF" stroke="#B4B2A9"/>
-  <text x="500" y="85" font-size="11" fill="#5F5E5A" text-anchor="middle">Untouched</text>
+  <line x1="16" y1="74" x2="544" y2="74" stroke="#993C1D" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <rect x="176" y="63" width="208" height="22" rx="11" fill="#FAECE7" stroke="#993C1D"/>
+  <text x="280" y="78" font-size="11.5" font-weight="500" fill="#712B13" text-anchor="middle">PR #14: env layer only (7 files)</text>
 
-  <!-- Strict Horizontal Cutoff Boundary -->
-  <line x1="16" y1="116" x2="546" y2="116" stroke="#993C1D" stroke-width="1.5" stroke-dasharray="6 4"/>
-  <rect x="158" y="105" width="246" height="22" rx="11" fill="#FAECE7" stroke="#993C1D"/>
-  <text x="281" y="120" font-size="11.5" font-weight="500" fill="#712B13" text-anchor="middle">PR #14 touches only env layer (7 files)</text>
+  <rect x="16" y="94" width="528" height="40" rx="7" fill="#EEEDFE" stroke="#534AB7" stroke-width="1.4"/>
+  <text x="108" y="119" font-size="12.5" font-weight="500" fill="#3C3489" text-anchor="middle">1. Thin Docker</text>
+  <text x="322" y="119" font-size="11.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#3C3489" text-anchor="middle">docker/Dockerfile · .dockerignore (2)</text>
+  <rect x="464" y="103" width="68" height="22" rx="11" fill="#FFFFFF" stroke="#534AB7"/>
+  <text x="498" y="118" font-size="11" font-weight="500" fill="#3C3489" text-anchor="middle">New 63L</text>
 
-  <!-- Modified Layer 3: Thin-Shell Docker -->
-  <rect x="16" y="136" width="530" height="42" rx="7" fill="#EEEDFE" stroke="#534AB7" stroke-width="1.4"/>
-  <text x="112" y="162" font-size="12.5" font-weight="500" fill="#3C3489" text-anchor="middle">1. Thin Docker Entry</text>
-  <text x="328" y="162" font-size="11.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#3C3489" text-anchor="middle">docker/Dockerfile · .dockerignore (2)</text>
-  <rect x="466" y="146" width="68" height="22" rx="11" fill="#FFFFFF" stroke="#534AB7"/>
-  <text x="500" y="161" font-size="11" font-weight="500" fill="#3C3489" text-anchor="middle">New (63L)</text>
+  <line x1="280" y1="134" x2="280" y2="148" stroke="#534AB7" stroke-width="1.4" marker-end="url(#ap)"/>
 
-  <line x1="281" y1="178" x2="281" y2="192" stroke="#534AB7" stroke-width="1.4" marker-end="url(#ap)"/>
+  <rect x="16" y="150" width="528" height="40" rx="7" fill="#E6F1FB" stroke="#185FA5" stroke-width="1.4"/>
+  <text x="108" y="175" font-size="12.5" font-weight="500" fill="#0C447C" text-anchor="middle">2. Build &amp; Tests</text>
+  <text x="322" y="175" font-size="11.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#0C447C" text-anchor="middle">tools/ · tests/vllm/ · docs/ (5)</text>
+  <rect x="464" y="159" width="68" height="22" rx="11" fill="#FFFFFF" stroke="#185FA5"/>
+  <text x="498" y="174" font-size="11" font-weight="500" fill="#0C447C" text-anchor="middle">Core Fix</text>
 
-  <!-- Modified Layer 4: Source Build & aarch64 Bootstrap -->
-  <rect x="16" y="194" width="530" height="62" rx="7" fill="#E6F1FB" stroke="#185FA5" stroke-width="1.4"/>
-  <text x="108" y="229" font-size="12.5" font-weight="500" fill="#0C447C" text-anchor="middle">2. Bootstrap &amp; Tests</text>
-  <text x="322" y="218" font-size="11.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#0C447C" text-anchor="middle">tools/ · tests/vllm/ · docs/ (5)</text>
-  <text x="322" y="239" font-size="11" fill="#185FA5" text-anchor="middle">defer verl · scripts/ guard · aarch64 · +2 tests</text>
-  <rect x="466" y="214" width="68" height="22" rx="11" fill="#FFFFFF" stroke="#185FA5"/>
-  <text x="500" y="229" font-size="11" font-weight="500" fill="#0C447C" text-anchor="middle">Core Fix</text>
+  <!-- Right: Compact 3-Step Flow -->
+  <rect x="568" y="16" width="236" height="174" rx="9" fill="#FFFFFF" stroke="#185FA5" stroke-width="1.2"/>
+  <text x="686" y="38" font-size="12" font-weight="500" fill="#0C447C" text-anchor="middle">Build &amp; Reuse</text>
 
-  <!-- Right Panel: Build & Reuse Flow -->
-  <rect x="568" y="16" width="236" height="240" rx="9" fill="#FFFFFF" stroke="#185FA5" stroke-width="1.2"/>
-  <text x="686" y="40" font-size="12.5" font-weight="500" fill="#0C447C" text-anchor="middle">Build &amp; Reuse Flow</text>
+  <rect x="584" y="48" width="204" height="30" rx="6" fill="#F1EFE8" stroke="#888780"/>
+  <text x="686" y="67" font-size="11.5" font-weight="500" fill="#2C2C2A" text-anchor="middle">cuda:13.0.3 (or BASE_IMAGE)</text>
 
-  <rect x="584" y="54" width="204" height="44" rx="6" fill="#F1EFE8" stroke="#888780"/>
-  <text x="686" y="73" font-size="12" font-weight="500" fill="#2C2C2A" text-anchor="middle">nvidia/cuda:13.0.3</text>
-  <text x="686" y="90" font-size="10.8" fill="#5F5E5A" text-anchor="middle">or custom BASE_IMAGE (x86 / arm64)</text>
+  <line x1="686" y1="78" x2="686" y2="94" stroke="#185FA5" stroke-width="1.4" marker-end="url(#ab)"/>
 
-  <line x1="686" y1="98" x2="686" y2="116" stroke="#185FA5" stroke-width="1.4" marker-end="url(#ab)"/>
+  <rect x="584" y="96" width="204" height="34" rx="6" fill="#EEEDFE" stroke="#534AB7" stroke-width="1.3"/>
+  <text x="686" y="117" font-size="11.5" font-weight="500" fill="#3C3489" text-anchor="middle">vLLM -&gt; DeepGEMM -&gt; verl</text>
 
-  <rect x="584" y="118" width="204" height="58" rx="6" fill="#EEEDFE" stroke="#534AB7" stroke-width="1.3"/>
-  <text x="686" y="138" font-size="12" font-weight="500" fill="#3C3489" text-anchor="middle">Build vLLM -&gt; DeepGEMM</text>
-  <text x="686" y="156" font-size="11" fill="#534AB7" text-anchor="middle">-&gt; install deferred verl</text>
-  <text x="686" y="170" font-size="10.2" fill="#993C1D" text-anchor="middle">fail-fast on scripts/ shadowing</text>
+  <line x1="686" y1="130" x2="686" y2="146" stroke="#185FA5" stroke-width="1.4" marker-end="url(#ab)"/>
 
-  <line x1="686" y1="176" x2="686" y2="194" stroke="#185FA5" stroke-width="1.4" marker-end="url(#ab)"/>
-
-  <rect x="584" y="196" width="204" height="46" rx="6" fill="#E6F1FB" stroke="#185FA5" stroke-width="1.3"/>
-  <text x="686" y="216" font-size="12" font-weight="500" fill="#0C447C" text-anchor="middle">/opt/invariant-kernel</text>
-  <text x="686" y="233" font-size="10.8" fill="#185FA5" text-anchor="middle">direct run or COPY --from</text>
+  <rect x="584" y="148" width="204" height="30" rx="6" fill="#E6F1FB" stroke="#185FA5" stroke-width="1.3"/>
+  <text x="686" y="167" font-size="11.5" font-weight="500" fill="#0C447C" text-anchor="middle">/opt/invariant-kernel (COPY)</text>
 </svg>

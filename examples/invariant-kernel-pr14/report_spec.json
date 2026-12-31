@@ -16,33 +16,31 @@
         "tag": { "en": "Scope", "zh": "改动范围" },
         "color": "gray",
         "text": {
-          "en": "Env layer only (7 files); `src/`, `uv.lock`, `patches/`, and `configs/` stay untouched.",
-          "zh": "仅动底层环境入口与脚本（7 文件）；`src/`、`uv.lock`、`patches/`、`configs/` 全不碰。"
+          "en": "Env layer only (7 files); `src/`, `uv.lock`, and `configs/` untouched.",
+          "zh": "仅环境层 7 文件；`src/`、`uv.lock`、`configs/` 零改动。"
         }
       },
       {
-        "tag": { "en": "Approach", "zh": "核心做法" },
+        "tag": { "en": "Design", "zh": "核心做法" },
         "color": "",
         "text": {
-          "en": "Fix `vLLM source build -> DeepGEMM -> deferred verl` + `aarch64` in `init_rl_node.sh`, wrapped by a 63-line `docker/Dockerfile` (`cuda:13.0.3`, `COPY --from` reusable).",
-          "zh": "修通 `init_rl_node.sh` 的源码编 vLLM + `aarch64` 链路，套 63 行薄壳 `Dockerfile`（默认 `cuda:13.0.3`，支持 `COPY --from` 复用）。"
+          "en": "Fix vLLM source build + `aarch64` in `init_rl_node.sh`, wrapped by a 63-line `Dockerfile` (`cuda:13.0.3`, `COPY --from`).",
+          "zh": "修通 `init_rl_node.sh` 源码编 vLLM 与 `aarch64`，套 63 行薄壳 `Dockerfile`（默认 `cuda:13.0.3`）。"
         }
       }
     ],
     "verify_label": { "en": "Verified", "zh": "验证" },
     "verify_strip": [
-      { "label": { "en": "CPU 10/10 · PASS", "zh": "单测 10/10 · 通过" }, "style": "pass" },
-      { "label": { "en": "Headers 968/968 · PASS", "zh": "许可证头 968/968 · 通过" }, "style": "pass" },
-      { "label": { "en": "B200 (x86_64) · PASS", "zh": "B200 (x86_64) · 通过" }, "style": "pass" },
-      { "label": { "en": "GB300 (aarch64) · PASS", "zh": "GB300 (aarch64) · 通过" }, "style": "pass" },
+      { "label": { "en": "CPU 10/10", "zh": "单测 10/10" }, "style": "pass" },
+      { "label": { "en": "B200 · PASS", "zh": "B200 · 通过" }, "style": "pass" },
+      { "label": { "en": "GB300 · PASS", "zh": "GB300 · 通过" }, "style": "pass" },
       { "label": { "en": "H20/H100 · WIP", "zh": "H20/H100 · 验证中" }, "style": "wip" }
     ]
   },
   "sections": [
     {
       "kind": "svg",
-      "title": { "en": "1. Change Scope & Build Flow", "zh": "1. 改动定位与构建链路" },
-      "subtitle": { "en": "Red dashed line marks strict blast-radius boundary", "zh": "红虚线划清改动边界：上方全不动，仅改下方环境层" },
+      "title": { "en": "1. Change Scope", "zh": "1. 改动定位" },
       "svg_file": {
         "en": "scope_en.svg",
         "zh": "scope_zh.svg"
@@ -52,50 +50,40 @@
   "tree": {
     "root_name": "Invariant-kernel/",
     "root_desc": {
-      "en": "Repo root (kernels, models, and uv.lock untouched)",
-      "zh": "仓库根目录（不碰算子、模型与依赖锁）"
+      "en": "Repo root",
+      "zh": "仓库根目录"
     },
     "title": {
       "en": "2. Diff Tree (7 files · +192/-9)",
       "zh": "2. 改动目录树（7 文件 · +192/-9）"
     },
     "subtitle": {
-      "en": "Click any file row to expand compact diff",
-      "zh": "点击任意文件行展开精简 Diff"
+      "en": "Click file to preview diff",
+      "zh": "点文件展开精简 Diff"
     },
     "footer_note": {
-      "en": "Click folder or file to expand · Blue +added / Coral -removed",
-      "zh": "点击目录或文件展开 · 蓝 +新增 / 珊瑚 -删除"
+      "en": "Blue +added · Coral -removed",
+      "zh": "蓝 +新增 · 珊瑚 -删除"
     },
     "categories": [
       {
         "id": "core",
-        "label": { "en": "Core Fix & Docker", "zh": "核心修复与镜像" },
+        "label": { "en": "Core & Docker", "zh": "核心与镜像" },
         "color": "purple",
-        "legend": { "en": "Purple = Core Fix & Docker", "zh": "紫 = 核心修复与镜像" }
+        "legend": { "en": "Core & Docker", "zh": "核心与镜像" }
       },
       {
         "id": "sup",
-        "label": { "en": "Docs & Tests", "zh": "文档与测试" },
+        "label": { "en": "Tests & Docs", "zh": "测试与文档" },
         "color": "blue",
-        "legend": { "en": "Blue = Docs & Tests", "zh": "蓝 = 文档与测试" }
+        "legend": { "en": "Tests & Docs", "zh": "测试与文档" }
       }
     ],
     "zero_change_notes": [
       {
-        "name": "src/",
+        "name": "src/ · uv.lock · configs/",
         "badge": { "en": "0 diff", "zh": "0 改" },
-        "desc": { "en": "Kernels & models untouched", "zh": "算子与模型不动" }
-      },
-      {
-        "name": "uv.lock · patches/",
-        "badge": { "en": "0 diff", "zh": "0 改" },
-        "desc": { "en": "Pins & patches untouched", "zh": "版本锁与补丁不动" }
-      },
-      {
-        "name": "configs/ · experiments/",
-        "badge": { "en": "0 diff", "zh": "0 改" },
-        "desc": { "en": "Recipes untouched", "zh": "训推配方不动" }
+        "desc": { "en": "Kernels, pins, and recipes untouched", "zh": "算子、依赖锁与配方不动" }
       }
     ],
     "default_open_dirs": [
@@ -107,76 +95,55 @@
       "docs/"
     ],
     "dir_descs": {
-      "docker/": { "en": "Thin-shell multi-arch container entry", "zh": "轻量薄壳 Docker 入口" },
-      "docs/": { "en": "Docker build & multi-stage reuse notes", "zh": "容器构建与复用说明" },
-      "tests/": { "en": "Fast CPU regression tests", "zh": "CPU 防回归单测" },
-      "tests/vllm/": { "en": "Guards vLLM source-build contracts", "zh": "锁定源码编构建规则" },
-      "tools/": { "en": "Source-build & aarch64 bootstrap fixes", "zh": "修复源码编与 ARM64 坑" },
-      "tools/release/": { "en": "Fail-fast build entry guard", "zh": "编译入口冲突秒检" }
+      "docker/": { "en": "Thin container entry", "zh": "薄壳镜像入口" },
+      "docs/": { "en": "Docker build docs", "zh": "构建文档" },
+      "tests/": { "en": "CPU regression tests", "zh": "防回归单测" },
+      "tests/vllm/": { "en": "Source-build guards", "zh": "源码编校验" },
+      "tools/": { "en": "Bootstrap fixes", "zh": "启动脚本修复" },
+      "tools/release/": { "en": "Build entry guard", "zh": "编译入口防呆" }
     },
     "files": [
       {
         "path": "docker/Dockerfile",
         "cat": "core",
         "badge": { "en": "Entry", "zh": "入口" },
-        "desc": {
-          "en": "63-line thin shell (cuda:13.0.3 + libdw-dev -> /opt/invariant-kernel)",
-          "zh": "63 行薄壳（cuda:13.0.3 + libdw-dev -> /opt/invariant-kernel）"
-        }
+        "desc": { "en": "63-line thin shell -> /opt/invariant-kernel", "zh": "63 行薄壳入口" }
       },
       {
         "path": ".dockerignore",
         "cat": "core",
         "badge": "",
-        "desc": {
-          "en": "Exclude .git, caches, models, and data from build context",
-          "zh": "排除 .git、缓存与权重"
-        }
+        "desc": { "en": "Ignore .git, caches, and weights", "zh": "排除缓存与权重" }
       },
       {
         "path": "tools/init_rl_node.sh",
         "cat": "core",
-        "badge": { "en": "Core Fix", "zh": "核心修复" },
-        "desc": {
-          "en": "Defer locked verl during source build + enable aarch64 wheel lookup",
-          "zh": "源码编延后装 verl + 自动认 ARM64 包"
-        }
+        "badge": { "en": "Core", "zh": "核心" },
+        "desc": { "en": "Defer locked verl + aarch64 lookup", "zh": "延后装 verl + ARM64 识别" }
       },
       {
         "path": "tools/release/prepare_vllm_release.py",
         "cat": "core",
-        "badge": { "en": "Core Fix", "zh": "核心修复" },
-        "desc": {
-          "en": "Fail fast if site-packages/scripts/__init__.py shadows DeepGEMM",
-          "zh": "源码编入口 0 秒拦截 scripts/ 冲突"
-        }
+        "badge": { "en": "Core", "zh": "核心" },
+        "desc": { "en": "Fail fast on scripts/ shadowing", "zh": "0 秒拦截 scripts/ 冲突" }
       },
       {
         "path": "tests/vllm/test_prepare_vllm_release.py",
         "cat": "sup",
-        "badge": { "en": "Test", "zh": "防回归" },
-        "desc": {
-          "en": "Fast CPU tests locking scripts/ shadowing check & deferred verl",
-          "zh": "2 条快测锁定延迟装 verl 与冲突秒检"
-        }
+        "badge": { "en": "Test", "zh": "单测" },
+        "desc": { "en": "2 CPU tests for guard & deferred verl", "zh": "2 条快测锁定上述修复" }
       },
       {
         "path": "README.md",
         "cat": "sup",
         "badge": "",
-        "desc": {
-          "en": "Add concise Option C Docker build snippet",
-          "zh": "补 Docker 一键构建入口"
-        }
+        "desc": { "en": "Add Option C Docker snippet", "zh": "补 Docker 构建入口" }
       },
       {
         "path": "docs/environment.md",
         "cat": "sup",
         "badge": "",
-        "desc": {
-          "en": "Document Docker build knobs, COPY --from, and libdw-dev",
-          "zh": "补三档构建、COPY --from 与 libdw-dev"
-        }
+        "desc": { "en": "Document knobs & COPY --from", "zh": "补构建参数与复用说明" }
       }
     ]
   }
