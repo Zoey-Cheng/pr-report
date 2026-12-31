@@ -21,21 +21,21 @@
         }
       },
       {
-        "tag": { "en": "1 · Thin Docker", "zh": "1 · 薄壳容器" },
+        "tag": { "en": "1 · Thin Docker", "zh": "1 · 薄壳 Docker" },
         "color": "",
         "bullets": [
           {
-            "en": "Add 63-line `docker/Dockerfile` (`cuda:13.0.3` default, avoids R580 PTX errors) -> `/opt/invariant-kernel` (`COPY --from` reusable).",
-            "zh": "新增 63 行 `docker/Dockerfile`（默认 `cuda:13.0.3` 避开 R580 PTX 错），装进 `/opt/invariant-kernel` 支持 `COPY --from` 复用。"
+            "en": "For drivers incompatible with PyPI prebuilt vLLM wheels, add a 63-line `docker/Dockerfile` entry to build vLLM from source against local CUDA 13.",
+            "zh": "针对驱动不兼容 PyPI 预编 vLLM 的环境，新增 63 行 `docker/Dockerfile`，支持按本地 CUDA 13 源码自编 vLLM。"
           },
           {
-            "en": "Compatible hosts take the prebuilt fast path; mismatched hosts build from source cleanly.",
-            "zh": "驱动匹配走预编快径，不匹配直接走源码自编。"
+            "en": "Recommends `nvidia/cuda:13.0.3` as a reference base image, or build on / `COPY --from` into your own base image via `/opt/invariant-kernel`.",
+            "zh": "默认推荐 `nvidia/cuda:13.0.3` 参考基础镜像，也可换 `BASE_IMAGE` 或经 `/opt/invariant-kernel`（`COPY --from`）装进已有镜像。"
           }
         ]
       },
       {
-        "tag": { "en": "2 · Build Order", "zh": "2 · 构造顺序" },
+        "tag": { "en": "2 · Reorder Build", "zh": "2 · 修改构造顺序" },
         "color": "blue",
         "bullets": [
           {
@@ -51,16 +51,10 @@
       {
         "tag": { "en": "3 · Guard & Tests", "zh": "3 · 防呆与单测" },
         "color": "gray",
-        "bullets": [
-          {
-            "en": "`prepare_vllm_release.py` fails fast at build entry if `site-packages/scripts/` exists.",
-            "zh": "`prepare_vllm_release.py` 入口 0 秒拦截 `scripts/` 撞包。"
-          },
-          {
-            "en": "Add lightweight CPU unit tests locking both install order and fail-fast guard.",
-            "zh": "补轻量 CPU 单测锁定安装顺序与防呆逻辑。"
-          }
-        ]
+        "text": {
+          "en": "Add entry check (`prepare_vllm_release.py`) and lightweight CPU tests to prevent the install-order bug in #2 from regressing.",
+          "zh": "在编译入口加冲突拦截并补轻量 CPU 单测，防止 `2` 中安装顺序导致的 bug 回归。"
+        }
       }
     ],
     "verify_label": { "en": "Verified", "zh": "验证" },
