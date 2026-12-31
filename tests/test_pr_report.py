@@ -73,6 +73,18 @@ class TestPrReport(unittest.TestCase):
         self.assertIn("新增薄壳 Docker 入口", html)
         self.assertIn("docker/Dockerfile", html)
 
+    def test_render_top_down_thesis_and_verify_strip(self) -> None:
+        spec = _minimal_spec()
+        spec.pop("summary_cards")
+        spec["thesis"] = {
+            "lead": {"en": "Top-down overview", "zh": "总览"},
+            "points": [{"tag": {"en": "1 · Fix", "zh": "1 · 修复"}, "text": {"en": "Detail", "zh": "细节"}}],
+            "verify_strip": [{"label": {"en": "CPU 10/10", "zh": "CPU 10/10"}, "style": "pass"}],
+        }
+        html = render_html(spec)
+        self.assertIn("Top-down overview", html)
+        self.assertIn("verify_strip", html)
+
     def test_public_leak_guard_blocks_private_wiki_and_custom_patterns(self) -> None:
         bad = _minimal_spec()
         bad["subtitle"] = {"en": "See https://corp.larkoffice.com/wiki/ABC123", "zh": "见内网"}

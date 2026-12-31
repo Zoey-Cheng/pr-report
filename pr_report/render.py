@@ -195,6 +195,74 @@ HTML_TEMPLATE = """<!doctype html>
       line-height: 1.5;
     }
 
+    /* Top-Down Thesis ("总") + Compact Verification Strip */
+    .thesis {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--purple-600);
+      border-radius: 10px;
+      padding: 14px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .thesis-lead {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .thesis-points {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 8px 16px;
+    }
+    .tp-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      font-size: 12.8px;
+      color: var(--muted);
+      line-height: 1.48;
+    }
+    .tp-tag {
+      font-size: 11px;
+      font-weight: 500;
+      padding: 1px 7px;
+      border-radius: 4px;
+      flex-shrink: 0;
+      margin-top: 1px;
+      background: var(--purple-50);
+      color: var(--purple-800);
+    }
+    .tp-tag.blue { background: var(--blue-50); color: var(--blue-800); }
+    .tp-tag.gray { background: var(--gray-50); color: var(--gray-600); }
+    .verify-strip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .vs-label { font-weight: 500; color: var(--text); margin-right: 2px; }
+    .vs-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .vs-chip.pass { background: var(--blue-50); color: var(--blue-800); border-color: rgba(24, 95, 165, 0.25); }
+    .vs-chip.wip  { background: var(--amber-50); color: var(--amber-800); border-color: rgba(133, 79, 11, 0.25); }
+    .vs-chip.fail { background: var(--coral-50); color: var(--coral-800); border-color: rgba(153, 60, 29, 0.25); }
+
     /* Summary Cards */
     .summary-grid {
       display: grid;
@@ -488,6 +556,8 @@ HTML_TEMPLATE = """<!doctype html>
     <p class="hero-sub" id="hero-sub" style="display:none"></p>
   </header>
 
+  <section class="thesis" id="thesis-box" style="display:none"></section>
+
   <section class="summary-grid" id="summary-grid" style="display:none"></section>
 
   <div id="custom-sections" style="display:flex;flex-direction:column;gap:18px"></div>
@@ -657,6 +727,31 @@ function renderHero() {
       b.onclick = () => { if (curLang !== b.dataset.lang) { curLang = b.dataset.lang; renderAll(); } };
     });
   }
+}
+
+function renderThesis() {
+  const el = document.getElementById("thesis-box");
+  const th = REPORT.thesis;
+  if (!th) { el.style.display = "none"; return; }
+  el.style.display = "flex";
+  const parts = [];
+  if (th.lead) parts.push(`<div class="thesis-lead">${richText(t(th.lead))}</div>`);
+  const pts = th.points || [];
+  if (pts.length) {
+    const items = pts.map(p =>
+      `<div class="tp-item"><span class="tp-tag ${esc(p.color || "")}">${esc(t(p.tag))}</span><span>${richText(t(p.text))}</span></div>`
+    ).join("");
+    parts.push(`<div class="thesis-points">${items}</div>`);
+  }
+  const vs = th.verify_strip || [];
+  if (vs.length) {
+    const lbl = t(th.verify_label) || (curLang === "zh" ? "验证" : "Verified");
+    const chips = vs.map(v =>
+      `<span class="vs-chip ${esc(v.style || "")}">${esc(t(v.label))}</span>`
+    ).join("");
+    parts.push(`<div class="verify-strip"><span class="vs-label">${esc(lbl)}</span>${chips}</div>`);
+  }
+  el.innerHTML = parts.join("");
 }
 
 function renderSummary() {
@@ -833,6 +928,7 @@ function setAllOpen(open) {
 function renderAll() {
   document.documentElement.lang = curLang === "zh" ? "zh-CN" : "en";
   renderHero();
+  renderThesis();
   renderSummary();
   renderSections();
   renderTree();
@@ -1218,6 +1314,29 @@ def build_report_data(spec: dict[str, Any], spec_dir: Path | None = None) -> dic
     if default_lang not in ("en", "zh"):
         default_lang = "en"
 
+    thesis_out = None
+    if isinstance(spec.get("thesis"), dict):
+        th = spec["thesis"]
+        thesis_out = {
+            "lead": _loc(th.get("lead"), ""),
+            "points": [
+                {
+                    "tag": _loc(p.get("tag"), ""),
+                    "text": _loc(p.get("text"), ""),
+                    "color": str(p.get("color") or ""),
+                }
+                for p in (th.get("points") or [])
+            ],
+            "verify_label": _loc(th.get("verify_label"), ""),
+            "verify_strip": [
+                {
+                    "label": _loc(v.get("label"), ""),
+                    "style": str(v.get("style") or ""),
+                }
+                for v in (th.get("verify_strip") or [])
+            ],
+        }
+
     return {
         "bilingual": bilingual,
         "default_lang": default_lang,
@@ -1231,6 +1350,7 @@ def build_report_data(spec: dict[str, Any], spec_dir: Path | None = None) -> dic
         "title": _loc(spec.get("title"), "PR Review Report"),
         "subtitle": _loc(spec.get("subtitle"), ""),
         "index_href": str(spec.get("index_href") or ""),
+        "thesis": thesis_out,
         "summary_cards": summary_cards,
         "sections": sections,
         "tree": tree_data,
