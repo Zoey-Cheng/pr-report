@@ -73,6 +73,85 @@
         "en": "scope_en.svg",
         "zh": "scope_zh.svg"
       }
+    },
+    {
+      "kind": "table",
+      "title": {
+        "en": "2. Updates After Review Feedback (830a89c & 140feff)",
+        "zh": "2. 审阅反馈后改动与原因（830a89c & 140feff）"
+      },
+      "subtitle": {
+        "en": "3 maintainer items from @zzhhjjj + 2 packaging bugs caught in follow-up audit",
+        "zh": "逐条闭环 @zzhhjjj 的 3 条意见，并顺带修掉自审抓出的 2 处打包/路径坑"
+      },
+      "headers": [
+        { "en": "Item", "zh": "来源 / 事项" },
+        { "en": "What Changed", "zh": "改了什么" },
+        { "en": "Why", "zh": "为什么这么改" },
+        { "en": "Status", "zh": "状态" }
+      ],
+      "rows": [
+        [
+          { "en": "Review #1 · `.dockerignore`", "zh": "意见 #1 · `.dockerignore`" },
+          {
+            "en": "Add recursive `**/` rules for secrets/caches/weights (`**/.env*`, `**/.netrc`, `**/*.pem|key|safetensors`, `experiments/*/raw/`, `.codegraph/`); root-anchor `/models/`, `/checkpoints/`.",
+            "zh": "补全密钥/缓存/权重/原始产出递归规则（`**/.env*`、`**/.netrc`、`**/*.pem|key|safetensors`、`experiments/*/raw/`、`.codegraph/`），顶层 `/models/`、`/checkpoints/` 根锚定。"
+          },
+          {
+            "en": "Prevent credentials & local artifacts from leaking into `COPY .`; Docker BuildKit requires `**/` for nested files while root-anchoring preserves `src/**/models/` and `tools/checkpoints/`.",
+            "zh": "防止本地密钥与产物打进镜像；Docker BuildKit 需用 `**/` 才能排掉子目录文件，根锚定则避免误伤 `src/**/models/` 与 `tools/checkpoints/`。"
+          },
+          { "status": { "en": "Done", "zh": "已闭环" }, "style": "pass" }
+        ],
+        [
+          { "en": "Review #2 · Build Cache", "zh": "意见 #2 · 缓存清理" },
+          {
+            "en": "Export `UV_CACHE_DIR` & `CCACHE_DIR` under `/tmp/invkernel_build_cache/{uv,ccache}`, pass `--uv-cache-dir`, and remove `/root/.cache/{uv,pip,ccache}` + `/root/.ccache` in the same `RUN`.",
+            "zh": "在构建层统一设 `UV_CACHE_DIR` / `CCACHE_DIR` 到 `/tmp/invkernel_build_cache/{uv,ccache}`，显式传 `--uv-cache-dir`，同层清理 `/root/.cache/{uv,pip,ccache}` 与 `/root/.ccache`。"
+          },
+          {
+            "en": "Default `uv-cache` resolved to `/tmp/uv-cache` and `ccache` wrote up to 5 GiB to `/root/.cache/ccache`, bloating final image layers.",
+            "zh": "原默认 `uv-cache` 落在 `/tmp/uv-cache` 漏删，`ccache` 默认写 `/root/.cache/ccache`（最高 5 GiB），都会撑大镜像。"
+          },
+          { "status": { "en": "Done", "zh": "已闭环" }, "style": "pass" }
+        ],
+        [
+          { "en": "Review #3 · GPU-less Check", "zh": "意见 #3 · 无 GPU 校验" },
+          {
+            "en": "Run `init_rl_node.sh --check --step env` at the end of `Dockerfile` for both full & `--kernels-only`; add `libcuda.so` static `.so` + `bf16_gemm_nt` check and run it in full mode too.",
+            "zh": "构建末尾复用 `init_rl_node.sh --check --step env`（全量与 `--kernels-only` 通用）；`deep_gemm` 无 `libcuda.so` 时静态验 `.so` 与 `bf16_gemm_nt`，并纳入全量检查。"
+          },
+          {
+            "en": "Validate patched vLLM seams, plugin registration, VeRL/VeOmni/FLA, and DeepGEMM C++ extensions during `docker build` without needing GPUs or Step 2/3 assets.",
+            "zh": "无 GPU、无 Step 2/3 数据缓存时也能在 `docker build` 期锁死 vLLM patch、plugin、VeRL/VeOmni/FLA 与 DeepGEMM 扩展完整性。"
+          },
+          { "status": { "en": "Done", "zh": "已闭环" }, "style": "pass" }
+        ],
+        [
+          { "en": "Audit · Container FLA Path", "zh": "自审补洞 · FLA 路径" },
+          {
+            "en": "Move `--fla-source` to `${INSTALL_PREFIX}/src/third_party/flash-linear-attention`, add `git safe.directory`, and scope `DEBIAN_FRONTEND` to the `apt-get` `RUN`.",
+            "zh": "将 `--fla-source` 迁至 `${INSTALL_PREFIX}/src/third_party/flash-linear-attention` 并设 `git safe.directory`；`DEBIAN_FRONTEND` 仅限 `apt-get` 单步。"
+          },
+          {
+            "en": "Runtime `validate_fla_backward_source()` looks up `third_party/flash-linear-attention`; the old `/opt/invariant-kernel/fla-source` would fail Qwen3.5/3.8 FSDP startup.",
+            "zh": "运行时 `validate_fla_backward_source()` 默认只查 `third_party/flash-linear-attention`，旧路径会导致容器内 Qwen3.5/3.8 FSDP 启动报错。"
+          },
+          { "status": { "en": "Fixed", "zh": "已修复" }, "style": "info" }
+        ],
+        [
+          { "en": "Audit · Edge Cases & Tests", "zh": "自审补洞 · 边界与单测" },
+          {
+            "en": "Unify `defer_verl` for git-sourced vLLM, guard Bash 3.2 empty arrays under `set -u`, support `lib64` in `prepare_vllm_release.py`, and expand CPU tests to 13/13.",
+            "zh": "git 源 vLLM 同步延迟装 `verl`、补 Bash 3.2 `set -u` 空数组防呆、支持 `lib64` 撞包检测，并扩充至 13 条纯 CPU 单测。"
+          },
+          {
+            "en": "Lock `.dockerignore`, `--check --step env`, `libcuda.so` static fallback (pos/neg), `aarch64` wheel lookup, and deferred `verl` install against regressions.",
+            "zh": "把 `.dockerignore`、`--check --step env`、无 `libcuda` 静态回退、`aarch64` 查表和延迟装 `verl` 全部用快单测锁死。"
+          },
+          { "status": { "en": "13/13", "zh": "13/13" }, "style": "pass" }
+        ]
+      ]
     }
   ],
   "tree": {
@@ -82,8 +161,8 @@
       "zh": "仓库根目录"
     },
     "title": {
-      "en": "2. Diff Tree (7 files · +559/-15)",
-      "zh": "2. 改动目录树（7 文件 · +559/-15）"
+      "en": "3. Diff Tree (7 files · +559/-15)",
+      "zh": "3. 改动目录树（7 文件 · +559/-15）"
     },
     "subtitle": {
       "en": "Click file to preview diff",
