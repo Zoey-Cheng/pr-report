@@ -4,7 +4,7 @@
   "pr_label": { "en": "PR #14", "zh": "PR #14" },
   "pr_url": "https://github.com/bytedance/Invariant-kernel/pull/14",
   "branch": "czy/docker-quickstart",
-  "date": "2026-12-30",
+  "date": "2026-12-31",
   "index_href": "./index.html",
   "title": {
     "en": "Support multi-arch setup: Dockerfile, vLLM source build, and aarch64",
@@ -25,8 +25,8 @@
         "color": "",
         "bullets": [
           {
-            "en": "For drivers incompatible with PyPI prebuilt vLLM wheels, add a 63-line `docker/Dockerfile` entry to build vLLM from source against local CUDA 13.",
-            "zh": "针对驱动不兼容 PyPI 预编 vLLM 的环境，新增 63 行 `docker/Dockerfile`，支持按本地 CUDA 13 源码自编 vLLM。"
+            "en": "For drivers incompatible with PyPI prebuilt vLLM wheels, add a 75-line `docker/Dockerfile` entry to build vLLM from source against local CUDA 13.",
+            "zh": "针对驱动不兼容 PyPI 预编 vLLM 的环境，新增 75 行 `docker/Dockerfile`，支持按本地 CUDA 13 源码自编 vLLM。"
           },
           {
             "en": "Recommends `nvidia/cuda:13.0.3` as a reference base image, or build on / `COPY --from` into your own base image via `/opt/invariant-kernel`.",
@@ -59,7 +59,7 @@
     ],
     "verify_label": { "en": "Verified", "zh": "验证" },
     "verify_strip": [
-      { "label": { "en": "CPU 11/11", "zh": "单测 11/11" }, "style": "pass" },
+      { "label": { "en": "CPU 13/13", "zh": "单测 13/13" }, "style": "pass" },
       { "label": { "en": "B200 · PASS", "zh": "B200 · 通过" }, "style": "pass" },
       { "label": { "en": "GB300 · PASS", "zh": "GB300 · 通过" }, "style": "pass" },
       { "label": { "en": "H20/H100 · PASS", "zh": "H20/H100 · 通过" }, "style": "pass" }
@@ -82,8 +82,8 @@
       "zh": "仓库根目录"
     },
     "title": {
-      "en": "2. Diff Tree (7 files · +317/-9)",
-      "zh": "2. 改动目录树（7 文件 · +317/-9）"
+      "en": "2. Diff Tree (7 files · +559/-15)",
+      "zh": "2. 改动目录树（7 文件 · +559/-15）"
     },
     "subtitle": {
       "en": "Click file to preview diff",
@@ -135,21 +135,21 @@
         "path": "docker/Dockerfile",
         "cat": "core",
         "badge": { "en": "Entry", "zh": "入口" },
-        "desc": { "en": "72-line thin shell -> /opt/invariant-kernel (+ uv cache cleanup & --check)", "zh": "72 行薄壳入口（含 uv 缓存清理与无 GPU 校验）" }
+        "desc": { "en": "75-line thin shell -> /opt/invariant-kernel (uv/ccache cleanup, FLA path alignment & --check)", "zh": "75 行薄壳入口（uv/ccache 清理、FLA 路径对齐与无 GPU 校验）" }
       },
       {
         "path": ".dockerignore",
         "cat": "core",
         "badge": "",
-        "desc": { "en": "Ignore secrets, .git, caches, outputs, and checkpoints (root-anchored)", "zh": "排除密钥、缓存、产出与权重（根锚定）" }
+        "desc": { "en": "Recursive **/ rules for secrets, caches & weights; root-anchored top-level dirs", "zh": "递归 **/ 排除密钥/缓存/权重，顶层目录根锚定防误伤" }
       },
       {
         "path": "tools/init_rl_node.sh",
         "cat": "core",
         "badge": { "en": "Core", "zh": "核心" },
         "desc": {
-          "en": "Reorder install (build vLLM/DeepGEMM before locked verl) + aarch64 lookup",
-          "zh": "调整安装顺序（先编 vLLM/DeepGEMM 再装 verl）+ ARM64 识别"
+          "en": "Defer locked verl on source builds, aarch64 lookup & full/kernels-only --check --step env",
+          "zh": "源码编延迟装 verl、ARM64 识别及全量/仅算子无 GPU --check --step env"
         }
       },
       {
@@ -166,8 +166,8 @@
         "cat": "sup",
         "badge": { "en": "Test", "zh": "单测" },
         "desc": {
-          "en": "Assert --vllm-source-build skips verl + unit test for scripts/ guard",
-          "zh": "校验源码编先跳过 verl，并单测 scripts/ 撞包立即报错"
+          "en": "CPU tests for scripts/ guard, .dockerignore, --check --step env, static libcuda fallback & aarch64 lookup",
+          "zh": "CPU 单测覆盖 scripts/ 拦截、.dockerignore、--check --step env、无 libcuda 静态回退与 aarch64 查找"
         }
       },
       {

@@ -27,7 +27,7 @@
   <text x="84" y="129" font-size="12" font-weight="500" fill="#3C3489" text-anchor="middle">1. 薄壳容器</text>
   <text x="268" y="129" font-size="11" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#3C3489" text-anchor="middle">docker/Dockerfile · .dockerignore</text>
   <rect x="406" y="113" width="66" height="22" rx="11" fill="#FFFFFF" stroke="#534AB7"/>
-  <text x="439" y="128" font-size="10.5" font-weight="500" fill="#3C3489" text-anchor="middle">新增 63 行</text>
+  <text x="439" y="128" font-size="10.5" font-weight="500" fill="#3C3489" text-anchor="middle">新增 75 行</text>
 
   <line x1="250" y1="146" x2="250" y2="162" stroke="#534AB7" stroke-width="1.4" marker-end="url(#ap)"/>
 

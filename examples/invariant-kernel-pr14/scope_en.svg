@@ -27,7 +27,7 @@
   <text x="84" y="129" font-size="12" font-weight="500" fill="#3C3489" text-anchor="middle">1. Thin Docker</text>
   <text x="268" y="129" font-size="11" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#3C3489" text-anchor="middle">docker/Dockerfile · .dockerignore</text>
   <rect x="406" y="113" width="66" height="22" rx="11" fill="#FFFFFF" stroke="#534AB7"/>
-  <text x="439" y="128" font-size="10.5" font-weight="500" fill="#3C3489" text-anchor="middle">New 63L</text>
+  <text x="439" y="128" font-size="10.5" font-weight="500" fill="#3C3489" text-anchor="middle">New 75L</text>
 
   <line x1="250" y1="146" x2="250" y2="162" stroke="#534AB7" stroke-width="1.4" marker-end="url(#ap)"/>
 
@@ -52,7 +52,7 @@
 
   <!-- After Row (Blue/Purple) -->
   <rect x="518" y="117" width="272" height="78" rx="6" fill="#E6F1FB" stroke="#185FA5" stroke-width="1.2"/>
-  <text x="530" y="134" font-size="10.5" font-weight="500" fill="#0C447C">After (PR #14): build vLLM/DeepGEMM before verl</text>
+  <text x="530" y="134" font-size="10.5" font-weight="500" fill="#0C447C">After (PR #14): build vLLM/DeepGEMM first</text>
   <rect x="528" y="143" width="76" height="40" rx="4" fill="#FFFFFF" stroke="#185FA5" stroke-width="0.8"/>
   <text x="566" y="160" font-size="10.2" font-weight="500" fill="#0C447C" text-anchor="middle">1. uv sync</text>
   <text x="566" y="175" font-size="9.8" fill="#185FA5" text-anchor="middle">skip verl</text>
