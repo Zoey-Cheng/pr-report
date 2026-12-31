@@ -205,18 +205,39 @@ HTML_TEMPLATE = """<!doctype html>
     }
     .ho-row {
       display: flex;
-      align-items: baseline;
-      gap: 8px;
+      align-items: flex-start;
+      gap: 10px;
       font-size: 13px;
       color: var(--muted);
-      line-height: 1.45;
+      line-height: 1.5;
+    }
+    .ho-body { flex: 1; min-width: 0; }
+    .ho-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .ho-list li {
+      position: relative;
+      padding-left: 12px;
+    }
+    .ho-list li::before {
+      content: "·";
+      position: absolute;
+      left: 1px;
+      color: var(--subtle);
+      font-weight: 500;
     }
     .tp-tag {
       font-size: 11px;
       font-weight: 500;
-      padding: 1px 7px;
+      padding: 1px 8px;
       border-radius: 4px;
       flex-shrink: 0;
+      margin-top: 2px;
+      min-width: 96px;
+      text-align: center;
       background: var(--purple-50);
       color: var(--purple-800);
     }
@@ -719,7 +740,11 @@ function renderThesis() {
   const parts = [];
   if (th.lead) parts.push(`<div class="ho-row" style="color:var(--text);font-weight:500">${richText(t(th.lead))}</div>`);
   (th.points || []).forEach(p => {
-    parts.push(`<div class="ho-row"><span class="tp-tag ${esc(p.color || "")}">${esc(t(p.tag))}</span><span>${richText(t(p.text))}</span></div>`);
+    const bs = p.bullets || [];
+    const body = bs.length
+      ? `<ul class="ho-list">${bs.map(b => `<li>${richText(t(b))}</li>`).join("")}</ul>`
+      : `<span>${richText(t(p.text))}</span>`;
+    parts.push(`<div class="ho-row"><span class="tp-tag ${esc(p.color || "")}">${esc(t(p.tag))}</span><div class="ho-body">${body}</div></div>`);
   });
   const vs = th.verify_strip || [];
   if (vs.length) {
@@ -1301,6 +1326,7 @@ def build_report_data(spec: dict[str, Any], spec_dir: Path | None = None) -> dic
                 {
                     "tag": _loc(p.get("tag"), ""),
                     "text": _loc(p.get("text"), ""),
+                    "bullets": [_loc(b, "") for b in (p.get("bullets") or [])],
                     "color": str(p.get("color") or ""),
                 }
                 for p in (th.get("points") or [])

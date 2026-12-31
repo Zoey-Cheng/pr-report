@@ -16,33 +16,51 @@
         "tag": { "en": "Problem", "zh": "问题" },
         "color": "gray",
         "text": {
-          "en": "Cluster drivers and architectures vary (e.g., drivers capped at CUDA 13.0 or aarch64), so prebuilt vLLM wheels often fail to install or hit PTX errors.",
-          "zh": "各集群驱动与架构不一（如驱动止步 CUDA 13.0 或 aarch64），预编 vLLM 常装不上或报 PTX 不兼容。"
+          "en": "Cluster drivers and arch vary (e.g., CUDA 13.0 cap or aarch64); prebuilt vLLM wheels fail to install or hit PTX errors.",
+          "zh": "集群驱动与架构不一（如仅到 CUDA 13.0 或 aarch64），预编 vLLM 常装不上或报 PTX 错。"
         }
       },
       {
         "tag": { "en": "1 · Thin Docker", "zh": "1 · 薄壳容器" },
         "color": "",
-        "text": {
-          "en": "Add 63-line `docker/Dockerfile` (default `nvidia/cuda:13.0.3`, avoids R580 PTX errors) building into `/opt/invariant-kernel` for direct use or `COPY --from` reuse; compatible hosts use prebuilt wheels, others build from source.",
-          "zh": "新增 63 行 `docker/Dockerfile`（默认 `cuda:13.0.3` 避开 R580 PTX 报错），装进 `/opt/invariant-kernel` 供直跑或 `COPY --from` 复用；驱动匹配走快径，不匹配走源码自编。"
-        }
+        "bullets": [
+          {
+            "en": "Add 63-line `docker/Dockerfile` (`cuda:13.0.3` default, avoids R580 PTX errors) -> `/opt/invariant-kernel` (`COPY --from` reusable).",
+            "zh": "新增 63 行 `docker/Dockerfile`（默认 `cuda:13.0.3` 避开 R580 PTX 错），装进 `/opt/invariant-kernel` 支持 `COPY --from` 复用。"
+          },
+          {
+            "en": "Compatible hosts take the prebuilt fast path; mismatched hosts build from source cleanly.",
+            "zh": "驱动匹配走预编快径，不匹配直接走源码自编。"
+          }
+        ]
       },
       {
-        "tag": { "en": "2 · Build Order", "zh": "2 · 调整构造顺序" },
+        "tag": { "en": "2 · Build Order", "zh": "2 · 构造顺序" },
         "color": "blue",
-        "text": {
-          "en": "Keep `src/` and `uv.lock` untouched; previously `uv sync` installed `verl` first (whose top-level `scripts/` shadows DeepGEMM). Reordered `init_rl_node.sh` to `skip verl -> build vLLM & DeepGEMM -> install locked verl` + `aarch64` lookup.",
-          "zh": "不动 `src/` 与 `uv.lock`；旧顺序先装 `verl` 会带入顶层 `scripts/` 导致编 vLLM/DeepGEMM 撞包，现改为 `跳过 verl -> 自编 vLLM/DeepGEMM -> 装回锁定 verl`，并补 `aarch64` 识别。"
-        }
+        "bullets": [
+          {
+            "en": "Keep `src/` & `uv.lock` untouched; old order installed `verl` first (`scripts/` shadowed DeepGEMM).",
+            "zh": "不动 `src/` 与 `uv.lock`；旧顺序先装 `verl` 带入 `scripts/`，导致编 vLLM/DeepGEMM 撞包。"
+          },
+          {
+            "en": "Reorder `init_rl_node.sh`: `skip verl -> build vLLM & DeepGEMM -> install locked verl` + `aarch64` lookup.",
+            "zh": "改为 `跳过 verl -> 自编 vLLM/DeepGEMM -> 装回锁定 verl`，并补 `aarch64` 识别。"
+          }
+        ]
       },
       {
         "tag": { "en": "3 · Guard & Tests", "zh": "3 · 防呆与单测" },
         "color": "gray",
-        "text": {
-          "en": "Add a fail-fast `scripts/` shadowing check at vLLM source-build entry (`prepare_vllm_release.py`) and lightweight CPU tests locking both the install order and guard.",
-          "zh": "在源码编译入口（`prepare_vllm_release.py`）加 0 秒 `scripts/` 冲突拦截，并补轻量 CPU 单测锁定安装顺序与防呆不回归。"
-        }
+        "bullets": [
+          {
+            "en": "`prepare_vllm_release.py` fails fast at build entry if `site-packages/scripts/` exists.",
+            "zh": "`prepare_vllm_release.py` 入口 0 秒拦截 `scripts/` 撞包。"
+          },
+          {
+            "en": "Add lightweight CPU unit tests locking both install order and fail-fast guard.",
+            "zh": "补轻量 CPU 单测锁定安装顺序与防呆逻辑。"
+          }
+        ]
       }
     ],
     "verify_label": { "en": "Verified", "zh": "验证" },
