@@ -10,18 +10,22 @@
     "en": "Support multi-arch setup: Dockerfile, vLLM source build, and aarch64",
     "zh": "支持多架构环境配置：薄壳 Dockerfile、vLLM 源码编与 aarch64"
   },
-  "subtitle": {
-    "en": "Cluster drivers and CPU architectures vary (e.g., drivers capped at CUDA 13.0 or aarch64), so prebuilt vLLM wheels often fail to install or run. This PR enables clean source builds and a reusable container entry without touching `src/` or `uv.lock`.",
-    "zh": "各集群驱动与架构不一（如驱动止步 CUDA 13.0 或 aarch64），预编 vLLM 常装不上或报 PTX 不兼容。本 PR 在不动 `src/` 与 `uv.lock` 的前提下，补齐源码编链路与可复用薄壳容器入口。"
-  },
   "thesis": {
     "points": [
       {
-        "tag": { "en": "Why & Fix", "zh": "源码编修复" },
+        "tag": { "en": "Problem", "zh": "问题" },
+        "color": "gray",
+        "text": {
+          "en": "Cluster drivers and architectures vary (e.g., drivers capped at CUDA 13.0 or aarch64), so prebuilt vLLM wheels often fail to install or hit PTX errors.",
+          "zh": "各集群驱动与架构不一（如驱动止步 CUDA 13.0 或 aarch64），预编 vLLM 常装不上或报 PTX 不兼容。"
+        }
+      },
+      {
+        "tag": { "en": "Source Build", "zh": "源码编修复" },
         "color": "",
         "text": {
-          "en": "In `init_rl_node.sh`, defer locked `verl` until after DeepGEMM builds (avoiding `site-packages/scripts/` shadowing), add a fail-fast entry check + 2 CPU tests, and enable `aarch64` wheel lookup.",
-          "zh": "在 `init_rl_node.sh` 中将锁定 `verl` 延后到 DeepGEMM 编完再装（根治 `scripts/` 遮蔽冲突），加入口秒检与 2 条单测，并补齐 `aarch64` 包查找。"
+          "en": "Keep `src/` and `uv.lock` untouched; in `init_rl_node.sh`, defer locked `verl` until after DeepGEMM builds (avoiding `scripts/` shadowing), add a fail-fast guard + CPU tests, and enable `aarch64` wheel lookup.",
+          "zh": "不动 `src/` 与 `uv.lock`，在 `init_rl_node.sh` 中将锁定 `verl` 延后到 DeepGEMM 编完再装（根治 `scripts/` 遮蔽冲突），加编译入口秒检与单测，并补齐 `aarch64` 查找。"
         }
       },
       {
