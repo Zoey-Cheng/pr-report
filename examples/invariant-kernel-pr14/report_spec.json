@@ -62,7 +62,7 @@
       { "label": { "en": "CPU 10/10", "zh": "单测 10/10" }, "style": "pass" },
       { "label": { "en": "B200 · PASS", "zh": "B200 · 通过" }, "style": "pass" },
       { "label": { "en": "GB300 · PASS", "zh": "GB300 · 通过" }, "style": "pass" },
-      { "label": { "en": "H20/H100 · WIP", "zh": "H20/H100 · 验证中" }, "style": "wip" }
+      { "label": { "en": "H20/H100 · PASS", "zh": "H20/H100 · 通过" }, "style": "pass" }
     ]
   },
   "sections": [
