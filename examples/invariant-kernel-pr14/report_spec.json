@@ -21,19 +21,27 @@
         }
       },
       {
-        "tag": { "en": "Source Build", "zh": "源码编修复" },
+        "tag": { "en": "1 · Thin Docker", "zh": "1 · 薄壳容器" },
         "color": "",
         "text": {
-          "en": "Keep `src/` and `uv.lock` untouched; installing `verl` first drops a top-level `scripts/` package that shadows DeepGEMM during vLLM source builds, so `init_rl_node.sh` reorders install to build vLLM/DeepGEMM before locked `verl` (with entry guard + tests), plus `aarch64` lookup.",
-          "zh": "不动 `src/` 与 `uv.lock`；原顺序先装 `verl` 会带入顶层 `scripts/` 导致后续源码编 vLLM/DeepGEMM 撞包，故在 `init_rl_node.sh` 改为先编完再装锁定 `verl`（配入口防呆与单测），并补齐 `aarch64` 查找。"
+          "en": "Add 63-line `docker/Dockerfile` (default `nvidia/cuda:13.0.3`, avoids R580 PTX errors) building into `/opt/invariant-kernel` for direct use or `COPY --from` reuse; compatible hosts use prebuilt wheels, others build from source.",
+          "zh": "新增 63 行 `docker/Dockerfile`（默认 `cuda:13.0.3` 避开 R580 PTX 报错），装进 `/opt/invariant-kernel` 供直跑或 `COPY --from` 复用；驱动匹配走快径，不匹配走源码自编。"
         }
       },
       {
-        "tag": { "en": "Container", "zh": "薄壳容器" },
+        "tag": { "en": "2 · Build Order", "zh": "2 · 调整构造顺序" },
         "color": "blue",
         "text": {
-          "en": "Add a 63-line `docker/Dockerfile` defaulting to `nvidia/cuda:13.0.3` (matches `torch+cu130` and avoids R580 PTX 9.1 errors), installing into `/opt/invariant-kernel` for standalone runs or `COPY --from` layering.",
-          "zh": "新增 63 行 `docker/Dockerfile`，默认用 `nvidia/cuda:13.0.3`（对齐 `torch+cu130`、避开 R580 PTX 报错），统一装进 `/opt/invariant-kernel` 供直跑或 `COPY --from` 嫁接任意底座。"
+          "en": "Keep `src/` and `uv.lock` untouched; previously `uv sync` installed `verl` first (whose top-level `scripts/` shadows DeepGEMM). Reordered `init_rl_node.sh` to `skip verl -> build vLLM & DeepGEMM -> install locked verl` + `aarch64` lookup.",
+          "zh": "不动 `src/` 与 `uv.lock`；旧顺序先装 `verl` 会带入顶层 `scripts/` 导致编 vLLM/DeepGEMM 撞包，现改为 `跳过 verl -> 自编 vLLM/DeepGEMM -> 装回锁定 verl`，并补 `aarch64` 识别。"
+        }
+      },
+      {
+        "tag": { "en": "3 · Guard & Tests", "zh": "3 · 防呆与单测" },
+        "color": "gray",
+        "text": {
+          "en": "Add a fail-fast `scripts/` shadowing check at vLLM source-build entry (`prepare_vllm_release.py`) and lightweight CPU tests locking both the install order and guard.",
+          "zh": "在源码编译入口（`prepare_vllm_release.py`）加 0 秒 `scripts/` 冲突拦截，并补轻量 CPU 单测锁定安装顺序与防呆不回归。"
         }
       }
     ],
