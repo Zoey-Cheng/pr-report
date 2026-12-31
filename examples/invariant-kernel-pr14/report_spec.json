@@ -10,54 +10,42 @@
     "en": "Support multi-arch setup: Dockerfile, vLLM source build, and aarch64",
     "zh": "支持多架构环境配置：薄壳 Dockerfile、vLLM 源码编与 aarch64"
   },
-  "subtitle": {
-    "en": "Keep `src/` and `uv.lock` untouched; add a portable container entry and fix source-build bootstrap for hosts where prebuilt vLLM wheels fail.",
-    "zh": "不动 `src/` 与 `uv.lock`，为无法直接装预编 vLLM 的集群补齐薄壳容器入口与源码编链路。"
-  },
   "thesis": {
-    "lead": {
-      "en": "Overview — Drivers and architectures vary across clusters (e.g., drivers capped at CUDA 13.0 or aarch64). Rather than forking pins or hardcoding a cluster base image, this PR keeps `init_rl_node.sh` + `uv.lock` as the single source of truth and completes two orthogonal pieces:",
-      "zh": "总览 — 各集群驱动与架构不一（如驱动止步 CUDA 13.0 或 aarch64），常无法直接装预编 vLLM。本 PR 不改 `uv.lock`、不绑死任何集群底座，保持 `init_rl_node.sh` 为单一真源，只补两块独立拼图："
-    },
     "points": [
       {
-        "tag": { "en": "1 · Source Build & aarch64", "zh": "1 · 源码编与 aarch64" },
-        "color": "",
+        "tag": { "en": "Scope", "zh": "改动范围" },
+        "color": "gray",
         "text": {
-          "en": "Fix `build vLLM -> (DeepGEMM -> deferred verl)` ordering, add fail-fast `scripts/` shadowing guard + 2 CPU unit tests, and enable `aarch64` wheel lookup.",
-          "zh": "修通 `自编 vLLM -> (DeepGEMM -> 延后装 verl)` 与 `aarch64` 查找，并加入口 `scripts/` 冲突秒检与 2 条防回归单测。"
+          "en": "Env layer only (7 files); `src/`, `uv.lock`, `patches/`, and `configs/` stay untouched.",
+          "zh": "仅动底层环境入口与脚本（7 文件）；`src/`、`uv.lock`、`patches/`、`configs/` 全不碰。"
         }
       },
       {
-        "tag": { "en": "2 · Thin-Shell Docker", "zh": "2 · 薄壳 Docker 入口" },
-        "color": "blue",
+        "tag": { "en": "Approach", "zh": "核心做法" },
+        "color": "",
         "text": {
-          "en": "Add a 63-line `docker/Dockerfile` (default `nvidia/cuda:13.0.3`, overridable `BASE_IMAGE`) building into `/opt/invariant-kernel` for standalone use or `COPY --from` layering.",
-          "zh": "新增 63 行 `docker/Dockerfile`（默认 `nvidia/cuda:13.0.3`，可换 `BASE_IMAGE`），统一装进 `/opt/invariant-kernel`，支持直跑或 `COPY --from` 嫁接任意底座。"
+          "en": "Fix `vLLM source build -> DeepGEMM -> deferred verl` + `aarch64` in `init_rl_node.sh`, wrapped by a 63-line `docker/Dockerfile` (`cuda:13.0.3`, `COPY --from` reusable).",
+          "zh": "修通 `init_rl_node.sh` 的源码编 vLLM + `aarch64` 链路，套 63 行薄壳 `Dockerfile`（默认 `cuda:13.0.3`，支持 `COPY --from` 复用）。"
         }
       }
     ],
-    "verify_label": { "en": "Verification", "zh": "验证" },
+    "verify_label": { "en": "Verified", "zh": "验证" },
     "verify_strip": [
-      { "label": { "en": "CPU tests 10/10 · PASS", "zh": "CPU 单测 10/10 · 通过" }, "style": "pass" },
+      { "label": { "en": "CPU 10/10 · PASS", "zh": "单测 10/10 · 通过" }, "style": "pass" },
       { "label": { "en": "Headers 968/968 · PASS", "zh": "许可证头 968/968 · 通过" }, "style": "pass" },
-      { "label": { "en": "x86_64 B200 · PASS", "zh": "x86_64 B200 · 通过" }, "style": "pass" },
-      { "label": { "en": "aarch64 GB300 · PASS", "zh": "aarch64 GB300 · 通过" }, "style": "pass" },
+      { "label": { "en": "B200 (x86_64) · PASS", "zh": "B200 (x86_64) · 通过" }, "style": "pass" },
+      { "label": { "en": "GB300 (aarch64) · PASS", "zh": "GB300 (aarch64) · 通过" }, "style": "pass" },
       { "label": { "en": "H20/H100 · WIP", "zh": "H20/H100 · 验证中" }, "style": "wip" }
     ]
   },
   "sections": [
     {
       "kind": "svg",
-      "title": { "en": "How It Fits Together", "zh": "整体链路" },
-      "subtitle": { "en": "Base image -> thin-shell build -> portable venv", "zh": "基础镜像 -> 薄壳构建 -> 可复用环境" },
+      "title": { "en": "1. Change Scope & Build Flow", "zh": "1. 改动定位与构建链路" },
+      "subtitle": { "en": "Red dashed line marks strict blast-radius boundary", "zh": "红虚线划清改动边界：上方全不动，仅改下方环境层" },
       "svg_file": {
-        "en": "architecture_en.svg",
-        "zh": "architecture_zh.svg"
-      },
-      "caption": {
-        "en": "Defaulting to `nvidia/cuda:13.0.3` matches `torch+cu130` and avoids PTX 9.1 incompatibility on R580 drivers while remaining forward-compatible with R590+.",
-        "zh": "默认用 `nvidia/cuda:13.0.3` 对齐 `torch+cu130`，避开 R580 驱动上的 PTX 9.1 报错，同时向前兼容 R590+。"
+        "en": "scope_en.svg",
+        "zh": "scope_zh.svg"
       }
     }
   ],
@@ -68,8 +56,8 @@
       "zh": "仓库根目录（不碰算子、模型与依赖锁）"
     },
     "title": {
-      "en": "File-by-File Breakdown (7 files · +192/-9)",
-      "zh": "逐文件改动明细（7 文件 · +192/-9）"
+      "en": "2. Diff Tree (7 files · +192/-9)",
+      "zh": "2. 改动目录树（7 文件 · +192/-9）"
     },
     "subtitle": {
       "en": "Click any file row to expand compact diff",

@@ -32,12 +32,12 @@ This populates exact `+N/-M` churn counts, folder structure, and compact per-fil
 
 Edit `report_spec.json` with high-signal, design-level notes (never dump raw logs):
 
-1. **Header & Summary Cards** (`Background` / `Design` / `Verification`):
-   - Keep each bullet to 1 short sentence.
+1. **Top-Down `thesis` Box (Keep prose minimal!)**:
+   - Prefer **2 short bullets** (`Scope`: what changed & what stayed untouched; `Approach`: core design in 1 line) + a **1-line `verify_strip`** instead of verbose paragraphs or redundant tables.
    - Provide `{"en": "...", "zh": "..."}` objects for bilingual `EN | 中文` live toggling.
 2. **Custom Sections (`sections[]`)** — add only what helps reviewers understand the PR faster:
-   - `kind: "svg"`: inline flat SVG diagram (`svg_file` or `svg`, warm-paper `#FAF9F5` background, 2–3 restrained hues + gray, no gradients/shadows).
-   - `kind: "table"`: verification / test matrix (cells with `{"status": {"en": "PASS", "zh": "通过"}, "style": "pass|wip|fail|info|neutral"}` render as flat semantic pills).
+   - `kind: "svg"`: **Repo Scope & Flow diagram** (top gray dashed untouched layers → coral dashed cutoff boundary → colored modified layers on left; compact flow/roadmap on right; warm-paper `#FAF9F5`, 2–3 hues + gray, no gradients/shadows).
+   - `kind: "table"`: optional verification matrix for large multi-GPU PRs (small PRs use `verify_strip` instead).
    - `kind: "bullets"`: optional key decisions or scope boundaries.
 3. **Interactive Diff Tree (`tree`)**:
    - Fill `dir_descs` and every file's `desc` with a plain-language 1-liner explaining *why* that file changed.
