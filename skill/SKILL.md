@@ -12,7 +12,19 @@ Turn any Pull Request (and optional internal design doc) into a single-file, zer
 - Medium or large PRs (10–250+ files) where GitHub's flat `Files changed` view hides architectural boundaries.
 - You iterate on internal design docs (e.g., Lark / Notion / local notes) during development and want a clean, sanitized, public-safe HTML walkthrough to link in the GitHub PR description.
 
-## Workflow (5 Steps)
+## Workflow (6 Steps)
+
+### 0. Optional Pre-PR Context & Isolated Review (Recommended)
+
+Before publishing a PR report, catch design/side-effect blind spots with a fresh-context review:
+- If the target repo has a local code knowledge graph (e.g., `CodeGraph` `.codegraph/` or `Serena` MCP), query callers, dependents, and affected tests for modified symbols instead of blind grepping.
+- Run a **context-isolated read-only review** on `git diff <base>...HEAD` plus called upstream/downstream files, checking:
+  1. Scope & minimality (no unintended file/lock drift)
+  2. Implicit side effects of called scripts/APIs (default paths, caches, cleanup, env vars)
+  3. Reuse of existing repo verifiers/helpers rather than weak ad-hoc checks
+  4. Parallel-file parity (e.g., config/ignore/doc mirrors) and cross-platform/no-GPU edge cases
+  5. Fast regression test coverage for each bugfix or invariant
+- Fix P0/P1 findings before generating the final report.
 
 ### 1. Scaffold from Git Diff
 
