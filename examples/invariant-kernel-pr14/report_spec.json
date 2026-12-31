@@ -73,68 +73,86 @@
         "zh": "2. 收到 Review 后补了哪些口子"
       },
       "subtitle": {
-        "en": "Commits 830a89c & 140feff · 3 items from @zzhhjjj + 2 checks we caught",
-        "zh": "830a89c + 140feff · 闭环 @zzhhjjj 3 条意见 + 顺手补 2 处漏网问题"
+        "en": "Commits 830a89c & 140feff · 3 items from @zzhhjjj + 3 self-audit fixes",
+        "zh": "830a89c + 140feff · 3 条 @zzhhjjj 反馈 + 3 项自查补齐"
       },
       "headers": [
         { "en": "File", "zh": "文件" },
+        { "en": "Scope", "zh": "定位" },
         { "en": "Original Gap", "zh": "原来有什么问题" },
         { "en": "Fix", "zh": "现在怎么补上" }
       ],
       "rows": [
         [
           { "en": "`.dockerignore`", "zh": "`.dockerignore`" },
+          { "status": { "en": "Review · Docker Build", "zh": "Review · 打 Docker" }, "style": "pass" },
           {
-            "en": "Local secrets/weights not all ignored; nested dirs missed",
-            "zh": "本地密钥/日志/权重没全过滤，子目录里的也没排掉"
+            "en": "Docker build did not ignore local secrets, logs, caches, or weights",
+            "zh": "打镜像未预先设置忽略本地密钥、日志、缓存和权重"
           },
           {
-            "en": "Add `**/` rules for nested files; keep tracked source dirs",
-            "zh": "用 `**/` 把子目录密钥/权重也排掉，保留源码目录"
+            "en": "Add `**/` ignore rules for nested files; keep source dirs",
+            "zh": "补全忽略规则并用 `**/` 覆盖子目录，保留源码目录"
           }
         ],
         [
           { "en": "`docker/Dockerfile`", "zh": "`docker/Dockerfile`" },
+          { "status": { "en": "Review · Docker Build", "zh": "Review · 打 Docker" }, "style": "pass" },
           {
-            "en": "`uv`/`ccache` caches left behind; FLA cloned to wrong path",
-            "zh": "下载/编译缓存目录没对上漏删；FLA 源码放歪了目录"
+            "en": "Build tried to clean `uv`/`ccache` cache, but paths missed actual dirs",
+            "zh": "打镜像预设了清 `uv`/`ccache` 缓存，但路径写错漏删"
           },
           {
-            "en": "Unify & delete caches in one layer; put FLA in `third_party/`",
-            "zh": "临时缓存统一放一处并删干净；FLA 放到 `third_party/`"
+            "en": "Unify caches under `/tmp/invkernel_build_cache` and delete in layer",
+            "zh": "统一导到 `/tmp/invkernel_build_cache` 并同层删干净"
           }
         ],
         [
           { "en": "`tools/init_rl_node.sh`", "zh": "`tools/init_rl_node.sh`" },
+          { "status": { "en": "Review · Docker Check", "zh": "Review · Docker 检查" }, "style": "pass" },
           {
-            "en": "Build only ran simple import; did not reuse full env check",
-            "zh": "打镜像只测了简单 import，没复用仓库完整环境体检"
+            "en": "Docker build had no real env check (only a basic import)",
+            "zh": "打镜像没有环境监测 check，只测了简单 import"
           },
           {
-            "en": "Reuse `--check --step env`; check files statically without GPU",
-            "zh": "复用 `--check --step env`，没显卡时改为静态查文件"
+            "en": "Reuse repo `--check --step env`; check files statically without GPU",
+            "zh": "直接复用仓库 `--check --step env`，无卡时静态查文件"
+          }
+        ],
+        [
+          { "en": "`docker/Dockerfile`", "zh": "`docker/Dockerfile`" },
+          { "status": { "en": "Self-audit · Docker Build", "zh": "自查 · 打 Docker" }, "style": "info" },
+          {
+            "en": "FLA checkout path did not match what training code looks up",
+            "zh": "FLA 源码目录与训练启动时默认查找的路径不一致"
+          },
+          {
+            "en": "Clone FLA to `src/third_party/flash-linear-attention` + `safe.directory`",
+            "zh": "改放 `src/third_party/flash-linear-attention` 并加 `safe.directory`"
           }
         ],
         [
           { "en": "`prepare_vllm_release.py` · `docs`", "zh": "`prepare_vllm_release.py` · `docs`" },
+          { "status": { "en": "Self-audit · Pre-check", "zh": "自查 · 冲突检查" }, "style": "info" },
           {
-            "en": "Conflict check missed `lib64/`; docs missed `libnuma-dev`",
-            "zh": "同名冲突只查了 `lib/` 漏了 `lib64/`；文档缺 `libnuma-dev`"
+            "en": "`verl`/vLLM conflict pre-check missed `lib64/`; docs missed `libnuma-dev`",
+            "zh": "`verl`/vLLM 冲突提前检查漏了 `lib64/`；文档缺 `libnuma-dev`"
           },
           {
             "en": "Check both `lib/` & `lib64/`; add `libnuma-dev` & `VIRTUAL_ENV`",
-            "zh": "`lib/` 和 `lib64/` 都查；文档补全依赖包和环境变量"
+            "zh": "同时查 `lib/` 和 `lib64/`；文档补 `libnuma-dev` 和 `VIRTUAL_ENV`"
           }
         ],
         [
           { "en": "`test_prepare_vllm_release.py`", "zh": "`test_prepare_vllm_release.py`" },
+          { "status": { "en": "Self-audit · CI Test", "zh": "自查 · CI 测试" }, "style": "info" },
           {
-            "en": "New ignore, `--check`, and arm64 paths had no CI tests",
-            "zh": "上面新加的过滤、体检和 arm64 逻辑没有自动测试"
+            "en": "New ignore rules, GPU-less env check, and arm64 lookup lacked CI tests",
+            "zh": "新加的忽略规则、无卡环境检查和 arm64 缺少 CI 测试"
           },
           {
             "en": "Add 13 CPU-only CI tests so regressions fail fast",
-            "zh": "补到 13 条无卡 CI 自动测试，改坏直接标红"
+            "zh": "补齐 13 条无卡 CI 自动测试，改坏直接标红"
           }
         ]
       ]
