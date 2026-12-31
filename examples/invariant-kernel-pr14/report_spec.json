@@ -129,13 +129,19 @@
         "path": "tools/release/prepare_vllm_release.py",
         "cat": "core",
         "badge": { "en": "Core", "zh": "核心" },
-        "desc": { "en": "Fail fast on scripts/ shadowing", "zh": "0 秒拦截 scripts/ 冲突" }
+        "desc": {
+          "en": "vLLM source-build script: fail fast if verl's scripts/ shadows DeepGEMM",
+          "zh": "vLLM 源码编译脚本：编译前检测 verl 的 scripts/ 撞包并立即报错"
+        }
       },
       {
         "path": "tests/vllm/test_prepare_vllm_release.py",
         "cat": "sup",
         "badge": { "en": "Test", "zh": "单测" },
-        "desc": { "en": "2 CPU tests for guard & deferred verl", "zh": "2 条快测锁定上述修复" }
+        "desc": {
+          "en": "Assert --vllm-source-build skips verl + unit test for scripts/ guard",
+          "zh": "校验源码编先跳过 verl，并单测 scripts/ 撞包立即报错"
+        }
       },
       {
         "path": "README.md",

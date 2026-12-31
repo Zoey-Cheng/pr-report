@@ -40,7 +40,7 @@ Edit `report_spec.json` with high-signal, design-level notes (never dump raw log
    - `kind: "table"`: optional verification matrix for large multi-GPU PRs (small PRs use `verify_strip` instead).
    - `kind: "bullets"`: optional key decisions or scope boundaries.
 3. **Interactive Diff Tree (`tree`)**:
-   - Fill `dir_descs` and every file's `desc` with a plain-language 1-liner explaining *why* that file changed.
+   - Fill `dir_descs` and every file's `desc` with a self-contained plain-language 1-liner explaining what the file is and why it changed (never use back-references like "above fixes" / "上述修复" that break under category filters).
    - Add `zero_change_notes` for important untouched top-level directories (e.g. `src/`, `uv.lock`) so reviewers immediately see the blast radius.
    - Group files into 2–3 clear `categories` (`purple`, `blue`, `coral`, `amber`, `gray`).
 4. **Sanitize Internal Info**:
