@@ -59,7 +59,7 @@
     ],
     "verify_label": { "en": "Verified", "zh": "验证" },
     "verify_strip": [
-      { "label": { "en": "CPU 10/10", "zh": "单测 10/10" }, "style": "pass" },
+      { "label": { "en": "CPU 11/11", "zh": "单测 11/11" }, "style": "pass" },
       { "label": { "en": "B200 · PASS", "zh": "B200 · 通过" }, "style": "pass" },
       { "label": { "en": "GB300 · PASS", "zh": "GB300 · 通过" }, "style": "pass" },
       { "label": { "en": "H20/H100 · PASS", "zh": "H20/H100 · 通过" }, "style": "pass" }
@@ -82,8 +82,8 @@
       "zh": "仓库根目录"
     },
     "title": {
-      "en": "2. Diff Tree (7 files · +192/-9)",
-      "zh": "2. 改动目录树（7 文件 · +192/-9）"
+      "en": "2. Diff Tree (7 files · +317/-9)",
+      "zh": "2. 改动目录树（7 文件 · +317/-9）"
     },
     "subtitle": {
       "en": "Click file to preview diff",
@@ -135,13 +135,13 @@
         "path": "docker/Dockerfile",
         "cat": "core",
         "badge": { "en": "Entry", "zh": "入口" },
-        "desc": { "en": "63-line thin shell -> /opt/invariant-kernel", "zh": "63 行薄壳入口" }
+        "desc": { "en": "72-line thin shell -> /opt/invariant-kernel (+ uv cache cleanup & --check)", "zh": "72 行薄壳入口（含 uv 缓存清理与无 GPU 校验）" }
       },
       {
         "path": ".dockerignore",
         "cat": "core",
         "badge": "",
-        "desc": { "en": "Ignore .git, caches, and weights", "zh": "排除缓存与权重" }
+        "desc": { "en": "Ignore secrets, .git, caches, outputs, and checkpoints (root-anchored)", "zh": "排除密钥、缓存、产出与权重（根锚定）" }
       },
       {
         "path": "tools/init_rl_node.sh",
