@@ -123,24 +123,24 @@
           { "en": "`docker/Dockerfile`", "zh": "`docker/Dockerfile`" },
           { "status": { "en": "Self-audit · Docker Build", "zh": "自查 · 打 Docker" }, "style": "info" },
           {
-            "en": "FLA checkout path did not match what training code looks up",
-            "zh": "FLA 源码目录与训练启动时默认查找的路径不一致"
+            "en": "Misconfigured `--fla-source` outside the default lookup paths",
+            "zh": "`--fla-source` 误设在默认查找路径之外"
           },
           {
-            "en": "Clone FLA to `src/third_party/flash-linear-attention` + `safe.directory`",
-            "zh": "改放 `src/third_party/flash-linear-attention` 并加 `safe.directory`"
+            "en": "Moved to default `src/third_party/flash-linear-attention` (+ `safe.directory`)",
+            "zh": "移回默认路径 `src/third_party/flash-linear-attention`（加 `safe.directory`）"
           }
         ],
         [
           { "en": "`prepare_vllm_release.py` · `docs`", "zh": "`prepare_vllm_release.py` · `docs`" },
           { "status": { "en": "Self-audit · Pre-check", "zh": "自查 · 冲突检查" }, "style": "info" },
           {
-            "en": "`verl`/vLLM conflict pre-check missed `lib64/`; docs missed `libnuma-dev`",
-            "zh": "`verl`/vLLM 冲突提前检查漏了 `lib64/`；文档缺 `libnuma-dev`"
+            "en": "`verl`/vLLM conflict check only covered `lib/`; docs did not list `libnuma-dev`",
+            "zh": "`verl`/vLLM 冲突检查仅覆盖 `lib/`；文档未列 `libnuma-dev`"
           },
           {
-            "en": "Check both `lib/` & `lib64/`; add `libnuma-dev` & `VIRTUAL_ENV`",
-            "zh": "同时查 `lib/` 和 `lib64/`；文档补 `libnuma-dev` 和 `VIRTUAL_ENV`"
+            "en": "Add `lib64/` distro check (`lib*/`); add `libnuma-dev` & `VIRTUAL_ENV` to docs",
+            "zh": "添加 `lib64/` 发行版检查（`lib*/`）；文档补充 `libnuma-dev` 和 `VIRTUAL_ENV`"
           }
         ],
         [
