@@ -10,22 +10,26 @@
     "en": "Support multi-arch setup: Dockerfile, vLLM source build, and aarch64",
     "zh": "支持多架构环境配置：薄壳 Dockerfile、vLLM 源码编与 aarch64"
   },
+  "subtitle": {
+    "en": "Cluster drivers and CPU architectures vary (e.g., drivers capped at CUDA 13.0 or aarch64), so prebuilt vLLM wheels often fail to install or run. This PR enables clean source builds and a reusable container entry without touching `src/` or `uv.lock`.",
+    "zh": "各集群驱动与架构不一（如驱动止步 CUDA 13.0 或 aarch64），预编 vLLM 常装不上或报 PTX 不兼容。本 PR 在不动 `src/` 与 `uv.lock` 的前提下，补齐源码编链路与可复用薄壳容器入口。"
+  },
   "thesis": {
     "points": [
       {
-        "tag": { "en": "Scope", "zh": "改动范围" },
-        "color": "gray",
+        "tag": { "en": "Why & Fix", "zh": "源码编修复" },
+        "color": "",
         "text": {
-          "en": "Env layer only (7 files); `src/`, `uv.lock`, and `configs/` untouched.",
-          "zh": "仅环境层 7 文件；`src/`、`uv.lock`、`configs/` 零改动。"
+          "en": "In `init_rl_node.sh`, defer locked `verl` until after DeepGEMM builds (avoiding `site-packages/scripts/` shadowing), add a fail-fast entry check + 2 CPU tests, and enable `aarch64` wheel lookup.",
+          "zh": "在 `init_rl_node.sh` 中将锁定 `verl` 延后到 DeepGEMM 编完再装（根治 `scripts/` 遮蔽冲突），加入口秒检与 2 条单测，并补齐 `aarch64` 包查找。"
         }
       },
       {
-        "tag": { "en": "Design", "zh": "核心做法" },
-        "color": "",
+        "tag": { "en": "Container", "zh": "薄壳容器" },
+        "color": "blue",
         "text": {
-          "en": "Fix vLLM source build + `aarch64` in `init_rl_node.sh`, wrapped by a 63-line `Dockerfile` (`cuda:13.0.3`, `COPY --from`).",
-          "zh": "修通 `init_rl_node.sh` 源码编 vLLM 与 `aarch64`，套 63 行薄壳 `Dockerfile`（默认 `cuda:13.0.3`）。"
+          "en": "Add a 63-line `docker/Dockerfile` defaulting to `nvidia/cuda:13.0.3` (matches `torch+cu130` and avoids R580 PTX 9.1 errors), installing into `/opt/invariant-kernel` for standalone runs or `COPY --from` layering.",
+          "zh": "新增 63 行 `docker/Dockerfile`，默认用 `nvidia/cuda:13.0.3`（对齐 `torch+cu130`、避开 R580 PTX 报错），统一装进 `/opt/invariant-kernel` 供直跑或 `COPY --from` 嫁接任意底座。"
         }
       }
     ],

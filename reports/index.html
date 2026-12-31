@@ -79,7 +79,7 @@
   </div>
 </div>
 <script>
-const ITEMS = [{"file": "invariant-kernel-pr14.html", "repo": "bytedance/Invariant-kernel", "pr_label": {"en": "PR #14", "zh": "PR #14"}, "date": "2026-12-30", "title": {"en": "Support multi-arch setup: Dockerfile, vLLM source build, and aarch64", "zh": "支持多架构环境配置：薄壳 Dockerfile、vLLM 源码编与 aarch64"}, "subtitle": "", "files": 7, "added": 192, "deleted": 9}];
+const ITEMS = [{"file": "invariant-kernel-pr14.html", "repo": "bytedance/Invariant-kernel", "pr_label": {"en": "PR #14", "zh": "PR #14"}, "date": "2026-12-30", "title": {"en": "Support multi-arch setup: Dockerfile, vLLM source build, and aarch64", "zh": "支持多架构环境配置：薄壳 Dockerfile、vLLM 源码编与 aarch64"}, "subtitle": {"en": "Cluster drivers and CPU architectures vary (e.g., drivers capped at CUDA 13.0 or aarch64), so prebuilt vLLM wheels often fail to install or run. This PR enables clean source builds and a reusable container entry without touching `src/` or `uv.lock`.", "zh": "各集群驱动与架构不一（如驱动止步 CUDA 13.0 或 aarch64），预编 vLLM 常装不上或报 PTX 不兼容。本 PR 在不动 `src/` 与 `uv.lock` 的前提下，补齐源码编链路与可复用薄壳容器入口。"}, "files": 7, "added": 192, "deleted": 9}];
 const UI = {
   en: { title: "PR Review Reports", sub: "Interactive bilingual walkthroughs with architecture diagrams and expandable diff trees.", cnt: n => `${n} report${n===1?"":"s"}` },
   zh: { title: "PR 审阅报告", sub: "带架构图、验证矩阵与可展开目录树的双语交互 PR 导读页。", cnt: n => `共 ${n} 份报告` },
