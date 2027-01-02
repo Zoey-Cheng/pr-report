@@ -15,13 +15,13 @@
   <!-- Left: Scope & Stacked PR Chain -->
   <rect x="16" y="16" width="444" height="44" rx="7" fill="#F1EFE8" stroke="#888780" stroke-width="1" stroke-dasharray="5 3"/>
   <text x="76" y="42" font-size="11.5" font-weight="500" fill="#444441" text-anchor="middle">Untouched</text>
-  <text x="248" y="42" font-size="10.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#5F5E5A" text-anchor="middle">SM100 P2P · FP8 · models · uv.lock</text>
+  <text x="242" y="42" font-size="10" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#5F5E5A" text-anchor="middle">bf16_linear · fp8_linear · SM100 · models</text>
   <rect x="388" y="27" width="60" height="22" rx="11" fill="#FFFFFF" stroke="#B4B2A9"/>
   <text x="418" y="42" font-size="10" fill="#5F5E5A" text-anchor="middle">0 diff</text>
 
   <line x1="16" y1="78" x2="460" y2="78" stroke="#993C1D" stroke-width="1.4" stroke-dasharray="6 4"/>
-  <rect x="108" y="67" width="260" height="22" rx="11" fill="#FAECE7" stroke="#993C1D"/>
-  <text x="238" y="82" font-size="10.5" font-weight="500" fill="#712B13" text-anchor="middle">PR #13 → #15 → #16 · Standalone SM90 BF16 TP</text>
+  <rect x="68" y="67" width="340" height="22" rx="11" fill="#FAECE7" stroke="#993C1D"/>
+  <text x="238" y="82" font-size="10.2" font-weight="500" fill="#712B13" text-anchor="middle">Ports existing tp_row_parallel_linear to Hopper (TP1/2/4/8)</text>
 
   <!-- PR #13 -->
   <rect x="16" y="100" width="444" height="48" rx="7" fill="#EEEDFE" stroke="#534AB7" stroke-width="1.3"/>

@@ -14,25 +14,21 @@
     "zh": "Hopper 独立 BF16 行并行 Linear 三连 PR（#13 → #15 → #16）"
   },
   "thesis": {
-    "lead": {
-      "en": "TL;DR: 0 models integrated — only 1 standalone BF16 TP row-parallel linear op on Hopper (TP1/2/4/8, NCCL). Safe to merge #13 → #15 → #16 first.",
-      "zh": "一句话总览：不接任何模型（0 个模型），只给 Hopper 补了 1 个独立 BF16 TP 行并行 Linear 算子（TP=1/2/4/8，走 NCCL）。无 P0，建议按 #13 → #15 → #16 先合。"
-    },
     "points": [
       {
-        "tag": { "en": "Exact Scope", "zh": "支持范围" },
+        "tag": { "en": "Exact Scope", "zh": "精确定位" },
         "color": "purple",
         "text": {
-          "en": "Models: 0 (no vLLM/HF/RL) · Op: standalone `tp_row_parallel_linear` only · Parallel: TP1/2/4/8 only (no EP/CP/FSDP) · Dtype: BF16 only (no FP8).",
-          "zh": "模型：0 个（不接 vLLM/HF/RL）· 算子：仅独立 `tp_row_parallel_linear` · 并行：仅 TP1/2/4/8（无 EP/CP/FSDP）· 精度：仅 BF16（无 FP8）。"
+          "en": "Ports only 1 existing SM100 op (`tp_row_parallel_linear`) to Hopper (TP=1/2/4/8, BF16, NCCL). Untouched: standard `bf16_linear`, `fp8_linear`, EP/CP/FSDP, SM100 P2P, and all models (0 models).",
+          "zh": "只将仓库现有的 1 个 SM100 算子 `tp_row_parallel_linear` 移植到 Hopper（对齐 TP=1/2/4/8，仅 BF16 + NCCL）。普通 `bf16_linear`、`fp8_linear`、EP/CP/FSDP、SM100 P2P 及全部模型（0 个）均未动。"
         }
       },
       {
-        "tag": { "en": "How (#13→#16)", "zh": "三步怎么做的" },
+        "tag": { "en": "Why 3 PRs", "zh": "为何拆 3 单" },
         "color": "blue",
         "text": {
-          "en": "#13 enables TP1/2 (Triton fixed leaf + NCCL gather) → #15 unlocks TP4/8 → #16 adds 3 speedups (M≤32 fused 2-leaf, M≥512 big tile, M≥1024 sharded A2A tree).",
-          "zh": "#13 打通 TP1/2（固定 Triton 叶子 + NCCL gather）→ #15 解禁 TP4/8 → #16 做 3 项提速（小批双叶融合、大批大 tile、TP4/8 分片 A2A 树通信降 2–4.6×）。"
+          "en": "Same feature in 3 stacked steps: #13 enables TP=1/2 → #15 unlocks TP=4/8 → #16 adds 3 speedups (M≤32 fused 2-leaf, M≥512 big tile, M≥1024 sharded A2A tree cutting BW 2×–4.6×).",
+          "zh": "同一个 feature 的 3 步递进：#13 先通 TP=1/2 → #15 放开 TP=4/8 → #16 做 3 项加速（小批双叶融合、大批大 tile、TP4/8 分片 A2A 树通信降 2–4.6×）。"
         }
       },
       {
@@ -168,11 +164,11 @@
     ],
     "zero_change_notes": [
       {
-        "name": "sm100_core · dist_p2p · fp8/ · uv.lock",
+        "name": "bf16_linear · fp8_linear · models",
         "badge": { "en": "0 diff", "zh": "不动" },
         "desc": {
-          "en": "SM100 kernels, FP8, model integrations, and lockfile untouched",
-          "zh": "SM100 核心、FP8、模型集成与依赖锁均不动"
+          "en": "Standard bf16_linear, fp8_linear, SM100 P2P/GEMM, and all models untouched",
+          "zh": "普通 bf16_linear、fp8_linear、SM100 核心及全部模型均未动"
         }
       }
     ],
