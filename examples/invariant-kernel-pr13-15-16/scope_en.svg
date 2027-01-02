@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 286" width="860" height="286">
+  <defs>
+    <marker id="ab" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M1.5 1.8 L8.5 5 L1.5 8.2" fill="none" stroke="#185FA5" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="ap" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M1.5 1.8 L8.5 5 L1.5 8.2" fill="none" stroke="#534AB7" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="ac" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M1.5 1.8 L8.5 5 L1.5 8.2" fill="none" stroke="#993C1D" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="860" height="286" fill="#FAF9F5" rx="8"/>
+
+  <!-- Left: Scope & Stacked PR Chain -->
+  <rect x="16" y="16" width="444" height="44" rx="7" fill="#F1EFE8" stroke="#888780" stroke-width="1" stroke-dasharray="5 3"/>
+  <text x="76" y="42" font-size="11.5" font-weight="500" fill="#444441" text-anchor="middle">Untouched</text>
+  <text x="248" y="42" font-size="10.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#5F5E5A" text-anchor="middle">SM100 P2P · FP8 · models · uv.lock</text>
+  <rect x="388" y="27" width="60" height="22" rx="11" fill="#FFFFFF" stroke="#B4B2A9"/>
+  <text x="418" y="42" font-size="10" fill="#5F5E5A" text-anchor="middle">0 diff</text>
+
+  <line x1="16" y1="78" x2="460" y2="78" stroke="#993C1D" stroke-width="1.4" stroke-dasharray="6 4"/>
+  <rect x="108" y="67" width="260" height="22" rx="11" fill="#FAECE7" stroke="#993C1D"/>
+  <text x="238" y="82" font-size="10.5" font-weight="500" fill="#712B13" text-anchor="middle">PR #13 → #15 → #16 · Standalone SM90 BF16 TP</text>
+
+  <!-- PR #13 -->
+  <rect x="16" y="100" width="444" height="48" rx="7" fill="#EEEDFE" stroke="#534AB7" stroke-width="1.3"/>
+  <text x="58" y="128" font-size="11.5" font-weight="500" fill="#3C3489" text-anchor="middle">PR #13</text>
+  <text x="238" y="120" font-size="11" font-weight="500" fill="#3C3489" text-anchor="middle">SM90 TP1 / TP2 Foundation</text>
+  <text x="238" y="137" font-size="10" fill="#534AB7" text-anchor="middle">Triton fixed leaf (output=) + NCCL gather + SM100 guard</text>
+  <rect x="382" y="113" width="66" height="22" rx="11" fill="#FFFFFF" stroke="#534AB7"/>
+  <text x="415" y="128" font-size="10" font-weight="500" fill="#3C3489" text-anchor="middle">+177 / -21</text>
+
+  <line x1="238" y1="148" x2="238" y2="162" stroke="#534AB7" stroke-width="1.3" marker-end="url(#ap)"/>
+
+  <!-- PR #15 -->
+  <rect x="16" y="164" width="444" height="46" rx="7" fill="#E6F1FB" stroke="#185FA5" stroke-width="1.3"/>
+  <text x="58" y="191" font-size="11.5" font-weight="500" fill="#0C447C" text-anchor="middle">PR #15</text>
+  <text x="238" y="183" font-size="11" font-weight="500" fill="#0C447C" text-anchor="middle">Unlock TP4 &amp; TP8 (+12 / -1 inc.)</text>
+  <text x="238" y="200" font-size="10" fill="#185FA5" text-anchor="middle">Drop TP&gt;2 cap · world_size check · TP2/4/8 NCCL tests</text>
+  <rect x="382" y="176" width="66" height="22" rx="11" fill="#FFFFFF" stroke="#185FA5"/>
+  <text x="415" y="191" font-size="10" font-weight="500" fill="#0C447C" text-anchor="middle">TP 1/2/4/8</text>
+
+  <line x1="238" y1="210" x2="238" y2="224" stroke="#185FA5" stroke-width="1.3" marker-end="url(#ab)"/>
+
+  <!-- PR #16 -->
+  <rect x="16" y="226" width="444" height="46" rx="7" fill="#FAEEDA" stroke="#854F0B" stroke-width="1.3"/>
+  <text x="58" y="253" font-size="11.5" font-weight="500" fill="#633806" text-anchor="middle">PR #16</text>
+  <text x="238" y="245" font-size="11" font-weight="500" fill="#633806" text-anchor="middle">3 SM90 Perf Opts (+203 / -22 inc.)</text>
+  <text x="238" y="262" font-size="10" fill="#854F0B" text-anchor="middle">Fused leaf pair · 128×128×64 tile · sharded A2A tree</text>
+  <rect x="382" y="238" width="66" height="22" rx="11" fill="#FFFFFF" stroke="#854F0B"/>
+  <text x="415" y="253" font-size="10" font-weight="500" fill="#633806" text-anchor="middle">11 files</text>
+
+  <!-- Right: PR #16 Mechanism & Sharded Tree -->
+  <rect x="478" y="16" width="366" height="256" rx="9" fill="#FFFFFF" stroke="#185FA5" stroke-width="1.2"/>
+  <text x="661" y="38" font-size="12" font-weight="500" fill="#0C447C" text-anchor="middle">PR #16 SM90 Dispatch &amp; Collective Path</text>
+
+  <!-- Box 1: Local Leaves -->
+  <rect x="492" y="50" width="338" height="90" rx="6" fill="#EEEDFE" stroke="#534AB7" stroke-width="1"/>
+  <text x="504" y="68" font-size="10.5" font-weight="500" fill="#3C3489">Step 1 · Local Leaf GEMM (fixed BLOCK_K=64)</text>
+
+  <rect x="502" y="76" width="152" height="54" rx="5" fill="#FFFFFF" stroke="#534AB7" stroke-width="0.9"/>
+  <text x="578" y="92" font-size="10" font-weight="500" fill="#3C3489" text-anchor="middle">Small M ≤ 32 (2 leaves)</text>
+  <text x="578" y="106" font-size="9.5" fill="#534AB7" text-anchor="middle">Fused PAIR=True kernel</text>
+  <text x="578" y="120" font-size="9.3" fill="#5F5E5A" text-anchor="middle">bf16(L)+bf16(R) · -2 launches</text>
+
+  <rect x="666" y="76" width="154" height="54" rx="5" fill="#FFFFFF" stroke="#854F0B" stroke-width="0.9"/>
+  <text x="743" y="92" font-size="10" font-weight="500" fill="#633806" text-anchor="middle">Large M ≥ 512 (aligned)</text>
+  <text x="743" y="106" font-size="9.5" fill="#854F0B" text-anchor="middle">128×128×64 tile (wgmma)</text>
+  <text x="743" y="120" font-size="9.3" fill="#993C1D" text-anchor="middle">P1 note: mma.sync↔wgmma</text>
+
+  <!-- Arrow down -->
+  <line x1="661" y1="140" x2="661" y2="154" stroke="#185FA5" stroke-width="1.3" marker-end="url(#ab)"/>
+
+  <!-- Box 2: Collective -->
+  <rect x="492" y="156" width="338" height="104" rx="6" fill="#E6F1FB" stroke="#185FA5" stroke-width="1"/>
+  <text x="504" y="174" font-size="10.5" font-weight="500" fill="#0C447C">Step 2 · Rank Tree Collective (0-ULP BF16 order)</text>
+
+  <rect x="502" y="182" width="318" height="28" rx="4" fill="#F1EFE8" stroke="#888780" stroke-width="0.8"/>
+  <text x="661" y="200" font-size="9.8" fill="#444441" text-anchor="middle">TP2 or M&lt;1024 or explicit chunk_rows → bounded all_gather + tree</text>
+
+  <rect x="502" y="216" width="94" height="36" rx="4" fill="#FFFFFF" stroke="#185FA5" stroke-width="0.9"/>
+  <text x="549" y="232" font-size="9.8" font-weight="500" fill="#0C447C" text-anchor="middle">all_to_all</text>
+  <text x="549" y="245" font-size="9" fill="#185FA5" text-anchor="middle">disjoint stripes</text>
+
+  <line x1="596" y1="234" x2="610" y2="234" stroke="#185FA5" stroke-width="1.3" marker-end="url(#ab)"/>
+
+  <rect x="614" y="216" width="98" height="36" rx="4" fill="#EEEDFE" stroke="#534AB7" stroke-width="0.9"/>
+  <text x="663" y="232" font-size="9.8" font-weight="500" fill="#3C3489" text-anchor="middle">Local tree</text>
+  <text x="663" y="245" font-size="9" fill="#534AB7" text-anchor="middle">rank 0..TP-1</text>
+
+  <line x1="712" y1="234" x2="726" y2="234" stroke="#185FA5" stroke-width="1.3" marker-end="url(#ab)"/>
+
+  <rect x="730" y="216" width="90" height="36" rx="4" fill="#FFFFFF" stroke="#185FA5" stroke-width="0.9"/>
+  <text x="775" y="232" font-size="9.8" font-weight="500" fill="#0C447C" text-anchor="middle">all_gather</text>
+  <text x="775" y="245" font-size="9" fill="#185FA5" text-anchor="middle">2×–4.6× less BW</text>
+</svg>

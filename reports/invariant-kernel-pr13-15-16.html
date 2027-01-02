@@ -1,0 +1,1095 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="审校报告：Hopper（SM90）独立 BF16 行并行 Linear 三连 PR（#13 → #15 → #16）">
+  <title>审校报告：Hopper（SM90）独立 BF16 行并行 Linear 三连 PR（#13 → #15 → #16）</title>
+  <style>
+    :root {
+      --bg: #FAF9F5;
+      --surface: #FFFFFF;
+      --surface-alt: #F4F3EE;
+      --row-hover: #F6F5F0;
+      --border: rgba(11, 11, 11, 0.10);
+      --border-strong: rgba(11, 11, 11, 0.18);
+      --line: rgba(11, 11, 11, 0.16);
+      --text: #1F1E1D;
+      --muted: #5F5E5A;
+      --subtle: #888780;
+
+      --purple-50: #EEEDFE; --purple-600: #534AB7; --purple-800: #3C3489;
+      --blue-50: #E6F1FB;   --blue-600: #185FA5;   --blue-800: #0C447C;
+      --coral-50: #FAECE7;  --coral-600: #993C1D;  --coral-800: #712B13;
+      --amber-50: #FAEEDA;  --amber-600: #854F0B;  --amber-800: #633806;
+      --pink-50: #FBEAF0;   --pink-600: #993556;   --pink-800: #72243E;
+      --gray-50: #F1EFE8;   --gray-600: #5F5E5A;   --gray-800: #2C2C2A;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #161615;
+        --surface: #1F1F1D;
+        --surface-alt: #262624;
+        --row-hover: #2A2A27;
+        --border: rgba(255, 255, 255, 0.10);
+        --border-strong: rgba(255, 255, 255, 0.20);
+        --line: rgba(255, 255, 255, 0.18);
+        --text: #EFEFEF;
+        --muted: #A6A49E;
+        --subtle: #888780;
+
+        --purple-50: #26215C; --purple-600: #AFA9EC; --purple-800: #EEEDFE;
+        --blue-50: #0C447C;   --blue-600: #85B7EB;   --blue-800: #E6F1FB;
+        --coral-50: #4A1B0C;  --coral-600: #F0997B;  --coral-800: #FAECE7;
+        --amber-50: #412402;  --amber-600: #EF9F27;  --amber-800: #FAEEDA;
+        --pink-50: #4B1528;   --pink-600: #ED93B1;   --pink-800: #FBEAF0;
+        --gray-50: #2C2C2A;   --gray-600: #B4B2A9;   --gray-800: #F1EFE8;
+      }
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      padding: 24px 16px 48px;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--blue-600); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.88em;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: var(--gray-50);
+      color: var(--text);
+    }
+    .shell {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+    .shell.has-toc {
+      max-width: 1188px;
+      display: flex;
+      align-items: flex-start;
+      gap: 20px;
+    }
+    .toc-rail {
+      display: none;
+      width: 192px;
+      flex-shrink: 0;
+      position: sticky;
+      top: 16px;
+      max-height: calc(100vh - 32px);
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 8px;
+      flex-direction: column;
+      gap: 4px;
+      z-index: 20;
+    }
+    .shell.has-toc .toc-rail { display: flex; }
+    .toc-hdr {
+      font-size: 11px;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--subtle);
+      padding: 0 8px 6px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 4px;
+    }
+    .toc-list {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .toc-link {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      padding: 5px 8px;
+      border-radius: 6px;
+      border-left: 2px solid transparent;
+      line-height: 1.35;
+      text-decoration: none;
+      transition: background 0.12s ease, color 0.12s ease;
+    }
+    .toc-link:hover {
+      background: var(--row-hover);
+      color: var(--text);
+      text-decoration: none;
+    }
+    .toc-link.on {
+      background: var(--purple-50);
+      color: var(--purple-800);
+      border-left-color: var(--purple-600);
+      font-weight: 500;
+    }
+    .page {
+      flex: 1;
+      min-width: 0;
+      max-width: 960px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .shell.has-toc .page { margin: 0; }
+    .hero, .section { scroll-margin-top: 56px; }
+    @media (max-width: 759px) {
+      .shell.has-toc {
+        max-width: 960px;
+        display: block;
+      }
+      .shell.has-toc .toc-rail {
+        position: sticky;
+        top: 0;
+        width: 100%;
+        max-height: none;
+        margin-bottom: 12px;
+        padding: 8px 10px;
+        flex-direction: row;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 6px;
+        border-radius: 10px;
+      }
+      .shell.has-toc .toc-hdr {
+        border-bottom: 0;
+        margin-bottom: 0;
+        padding: 0 6px 0 0;
+      }
+      .shell.has-toc .toc-list {
+        flex-direction: row;
+        flex-wrap: wrap;
+        gap: 4px;
+      }
+      .shell.has-toc .toc-link {
+        border-left: 0;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        padding: 2px 9px;
+        font-size: 11.5px;
+      }
+      .shell.has-toc .toc-link.on {
+        border-color: rgba(83, 74, 183, 0.35);
+      }
+      .shell.has-toc .page { margin: 0 auto; }
+    }
+
+    /* Header */
+    .hero {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .hero-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .repo-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .pr-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: var(--purple-50);
+      color: var(--purple-800);
+      border: 1px solid rgba(83, 74, 183, 0.25);
+      font-weight: 500;
+      font-size: 12px;
+    }
+    .pr-pill:hover { text-decoration: none; opacity: 0.88; }
+    .hero-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .stat-pill {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11.5px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--gray-50);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .ch-a { color: var(--blue-600); font-weight: 500; }
+    .ch-d { color: var(--coral-600); font-weight: 500; }
+    .lang-seg {
+      display: inline-flex;
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      overflow: hidden;
+      background: var(--surface);
+    }
+    .lang-seg button {
+      font-family: inherit;
+      font-size: 12px;
+      padding: 4px 10px;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      font-weight: 400;
+    }
+    .lang-seg button:hover { background: var(--gray-50); color: var(--text); }
+    .lang-seg button.on { background: var(--gray-800); color: var(--bg); font-weight: 500; }
+
+    .hero-title {
+      font-size: 20px;
+      font-weight: 500;
+      letter-spacing: -0.01em;
+      color: var(--text);
+      line-height: 1.3;
+    }
+    .hero-sub {
+      font-size: 13.5px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    /* Inline concise overview inside Hero */
+    .hero-overview {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+    .ho-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+    .ho-body { flex: 1; min-width: 0; }
+    .ho-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .ho-list li {
+      position: relative;
+      padding-left: 12px;
+    }
+    .ho-list li::before {
+      content: "·";
+      position: absolute;
+      left: 1px;
+      color: var(--subtle);
+      font-weight: 500;
+    }
+    .tp-tag {
+      font-size: 11px;
+      font-weight: 500;
+      padding: 1px 8px;
+      border-radius: 4px;
+      flex-shrink: 0;
+      margin-top: 2px;
+      min-width: 96px;
+      text-align: center;
+      background: var(--purple-50);
+      color: var(--purple-800);
+    }
+    .tp-tag.blue { background: var(--blue-50); color: var(--blue-800); }
+    .tp-tag.gray { background: var(--gray-50); color: var(--gray-600); }
+    .verify-strip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      padding-top: 6px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .vs-label { font-weight: 500; color: var(--text); margin-right: 2px; }
+    .vs-chip {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 8px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .vs-chip.pass { background: var(--blue-50); color: var(--blue-800); border-color: rgba(24, 95, 165, 0.25); }
+    .vs-chip.wip  { background: var(--amber-50); color: var(--amber-800); border-color: rgba(133, 79, 11, 0.25); }
+    .vs-chip.fail { background: var(--coral-50); color: var(--coral-800); border-color: rgba(153, 60, 29, 0.25); }
+
+    /* Summary Cards */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .card-hdr {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text);
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .card ul {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .card li {
+      position: relative;
+      padding-left: 13px;
+    }
+    .card li::before {
+      content: "·";
+      position: absolute;
+      left: 2px;
+      top: 0;
+      color: var(--subtle);
+      font-weight: 500;
+    }
+
+    /* Section Block */
+    .section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .sec-hdr {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 12px 16px;
+      background: var(--surface-alt);
+      border-bottom: 1px solid var(--border);
+    }
+    .sec-title {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text);
+    }
+    .sec-sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .sec-body {
+      padding: 14px 16px;
+    }
+
+    /* SVG Container */
+    .svg-frame {
+      width: 100%;
+      overflow-x: auto;
+      display: flex;
+      justify-content: center;
+      background: var(--bg);
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      padding: 10px;
+    }
+    .svg-frame svg {
+      max-width: 100%;
+      height: auto;
+      display: block;
+    }
+    .svg-caption {
+      margin-top: 8px;
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    /* Tables */
+    .tbl-wrap { width: 100%; overflow-x: auto; }
+    table.rep-tbl {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.8px;
+    }
+    table.rep-tbl th, table.rep-tbl td {
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    table.rep-tbl th {
+      font-weight: 500;
+      color: var(--muted);
+      background: var(--surface-alt);
+      font-size: 12px;
+    }
+    table.rep-tbl tr:last-child td { border-bottom: 0; }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 1px 8px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+    .st-pass   { background: var(--blue-50);   color: var(--blue-800);   border: 1px solid rgba(24, 95, 165, 0.25); }
+    .st-wip    { background: var(--amber-50);  color: var(--amber-800);  border: 1px solid rgba(133, 79, 11, 0.25); }
+    .st-fail   { background: var(--coral-50);  color: var(--coral-800);  border: 1px solid rgba(153, 60, 29, 0.25); }
+    .st-info   { background: var(--purple-50); color: var(--purple-800); border: 1px solid rgba(83, 74, 183, 0.25); }
+    .st-neutral{ background: var(--gray-50);   color: var(--gray-600);   border: 1px solid var(--border); }
+
+    /* Diff Tree */
+    .tree-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .filters, .actions { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+    .btn {
+      font-family: inherit;
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: 400;
+    }
+    .btn:hover { background: var(--gray-50); }
+    .btn.on { background: var(--gray-800); border-color: var(--gray-800); color: var(--bg); font-weight: 500; }
+    .search {
+      font-family: inherit;
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 8px;
+      width: 176px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      outline: none;
+    }
+    .search:focus { border-color: var(--gray-800); background: var(--surface); }
+    .tree-body {
+      padding: 8px 10px;
+      
+    }
+    .dir-row, .file-row {
+      display: grid;
+      grid-template-columns: minmax(260px, 370px) 1fr;
+      align-items: baseline;
+      gap: 12px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      line-height: 1.45;
+    }
+    @media (max-width: 680px) {
+      .dir-row, .file-row { grid-template-columns: 1fr; gap: 2px; }
+      .desc-col { padding-left: 22px; font-size: 12px; }
+    }
+    .dir-row, .file-row.has-diff { cursor: pointer; user-select: none; }
+    .dir-row:hover, .file-row:hover { background: var(--row-hover); }
+    .name-col { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .guide {
+      width: 11px; height: 14px; flex-shrink: 0;
+      border-left: 1px dashed var(--line);
+      border-bottom: 1px dashed var(--line);
+      margin-top: -6px; margin-right: 1px;
+    }
+    .twisty {
+      width: 12px; font-size: 10px; color: var(--muted); text-align: center;
+      flex-shrink: 0; transition: transform 0.12s ease;
+    }
+    .twisty.open { transform: rotate(90deg); }
+    .fname {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .dir-name { font-weight: 500; color: var(--text); }
+    .file-name { font-weight: 400; color: var(--text); }
+    .cnt {
+      font-size: 10.5px; padding: 0 6px; border-radius: 999px; flex-shrink: 0;
+      background: var(--gray-50); border: 1px solid var(--border); color: var(--muted);
+    }
+    .churn {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 10.5px; display: inline-flex; gap: 4px; flex-shrink: 0;
+      margin-left: auto; padding-left: 6px;
+    }
+    .badge {
+      font-size: 10.5px; padding: 0 6px; border-radius: 4px; flex-shrink: 0; font-weight: 500;
+      background: var(--gray-50); color: var(--gray-600); border: 1px solid var(--border);
+    }
+    .badge-entry { background: var(--purple-50); color: var(--purple-800); border-color: rgba(83, 74, 183, 0.30); }
+    .muted-row .fname, .muted-row .desc-col { color: var(--subtle); font-weight: 400; }
+    .desc-col { color: var(--muted); }
+    .dir-desc { color: var(--text); font-weight: 500; }
+    .children.closed { display: none; }
+    .diff-box {
+      margin: 2px 8px 8px 28px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      line-height: 1.5;
+      max-height: 260px;
+      overflow: auto;
+      display: none;
+    }
+    .diff-box.open { display: block; }
+    .dl { padding: 0 10px; white-space: pre; }
+    .dl-add { background: var(--blue-50); color: var(--blue-800); }
+    .dl-del { background: var(--coral-50); color: var(--coral-800); }
+    .dl-hunk { background: var(--gray-50); color: var(--muted); font-weight: 500; }
+    .empty { padding: 24px; text-align: center; color: var(--muted); font-size: 13px; }
+    .tree-foot {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 8px; flex-wrap: wrap; padding: 8px 14px;
+      background: var(--surface-alt); border-top: 1px solid var(--border);
+      font-size: 11.5px; color: var(--muted);
+    }
+    .lg-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+    .lg { display: inline-flex; align-items: center; gap: 5px; }
+
+    /* Page Footer */
+    .page-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--subtle);
+      padding: 4px 4px 0;
+    }
+  </style>
+</head>
+<body>
+<div class="shell" id="shell" data-capture>
+  <aside class="toc-rail" id="toc-rail" aria-label="Table of contents">
+    <div class="toc-hdr" id="toc-hdr"></div>
+    <nav class="toc-list" id="toc-list"></nav>
+  </aside>
+  <div class="page">
+  <header class="hero" id="overview">
+    <div class="hero-top">
+      <div class="repo-meta" id="repo-meta"></div>
+      <div class="hero-controls">
+        <div id="stat-pills" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+        <div class="lang-seg" id="lang-seg" style="display:none">
+          <button type="button" data-lang="en">EN</button>
+          <button type="button" data-lang="zh">中文</button>
+        </div>
+      </div>
+    </div>
+    <h1 class="hero-title" id="hero-title"></h1>
+    <p class="hero-sub" id="hero-sub" style="display:none"></p>
+    <div class="hero-overview" id="thesis-box" style="display:none"></div>
+  </header>
+
+  <section class="summary-grid" id="summary-grid" style="display:none"></section>
+
+  <div id="custom-sections" style="display:flex;flex-direction:column;gap:18px"></div>
+
+  <div id="tree-bottom-slot">
+  <section class="section" id="tree-section" style="display:none">
+    <div class="sec-hdr">
+      <span class="sec-title" id="tree-title"></span>
+      <span class="sec-sub" id="tree-sub"></span>
+    </div>
+    <div class="tree-toolbar">
+      <div class="filters" id="filters"></div>
+      <div class="actions">
+        <input class="search" id="search" type="search" placeholder="Search files or notes…"/>
+        <button class="btn" id="btn-expand" type="button">Expand all</button>
+        <button class="btn" id="btn-collapse" type="button">Collapse</button>
+      </div>
+    </div>
+    <div class="tree-body" id="tree"></div>
+    <div class="tree-foot">
+      <div class="lg-row" id="legend"></div>
+      <span id="foot-note"></span>
+    </div>
+  </section>
+  </div>
+
+  <footer class="page-foot">
+    <span id="foot-left"></span>
+    <span id="foot-right"></span>
+  </footer>
+  </div>
+</div>
+
+<script>
+const REPORT = {"bilingual": true, "default_lang": "zh", "toc": true, "repo": "bytedance/Invariant-kernel", "pr_label": {"en": "PR #13 · #15 · #16", "zh": "PR #13 · #15 · #16"}, "pr_url": "https://github.com/bytedance/Invariant-kernel/pull/16", "branch": "yanniangu:perf/sm90-tp-linear", "date": "2027-01-01", "badge": {"en": "0 P0 · 4 P1 Notes", "zh": "0 个 P0 · 4 项 P1 备注"}, "badge_style": "info", "title": {"en": "Review Report: Hopper (SM90) Standalone BF16 Row-Parallel Linear (#13 → #15 → #16)", "zh": "审校报告：Hopper（SM90）独立 BF16 行并行 Linear 三连 PR（#13 → #15 → #16）"}, "subtitle": "", "index_href": "./index.html", "thesis": {"lead": "", "points": [{"tag": {"en": "Scope", "zh": "背景定位"}, "text": {"en": "Community contributor @yanniangu enables standalone BF16 `tp_row_parallel_linear` on Hopper (SM90) in 3 stacked PRs (+392/-44 across 11 files) without touching SM100 P2P, FP8, or full model integrations.", "zh": "社区贡献者 @yanniangu 通过 3 条链式 PR（共 11 文件，+392/-44）为 Hopper（SM90）补齐独立 BF16 `tp_row_parallel_linear`，不动 SM100 P2P、FP8 及整模型接入。"}, "bullets": [], "color": "gray"}, {"tag": {"en": "1 · #13 → #15", "zh": "1 · 基础通路"}, "text": "", "bullets": [{"en": "#13 routes SM90 leaves through fixed-tile Triton (`fixed_matmul.py` with in-place `output=`) and bounded NCCL gather for TP1/TP2; #15 lifts the TP>2 cap to enable TP4/TP8.", "zh": "#13 让 SM90 叶子复用固定 tile Triton（`fixed_matmul.py` 新增原地 `output=`）+ 有界 NCCL gather 跑通 TP1/2；#15 解除 TP>2 限制解锁 TP4/8。"}], "color": "purple"}, {"tag": {"en": "2 · #16 Perf", "zh": "2 · 三项提速"}, "text": "", "bullets": [{"en": "Fuses 2 local leaves at `M≤32` (`PAIR=True`, -37% eager / -10% graph at M=17), switches aligned `M≥512` to `128×128×64` tile, and adds sharded `all-to-all → tree → all-gather` for TP4/8 at `M≥1024` (2×–4.6× less NCCL volume).", "zh": "`M≤32` 双叶融合单 launch（`PAIR=True`，M=17 eager 降 ~37%、graph 降 ~10%），对齐 `M≥512` 切 `128×128×64` 大 tile，`TP4/8 & M≥1024` 用分片 `all-to-all → 树归约 → all-gather` 压降 2×–4.6× 通信量。"}], "color": "blue"}, {"tag": {"en": "3 · Verdict", "zh": "3 · 审校裁决"}, "text": {"en": "Zero P0 blockers and zero SM100 regressions. Four P1 test/boundary gaps noted below (multi-chunk GPU coverage, `mma.sync↔wgmma` ISA jump at M=512, `dist.is_initialized()` guard, `nn` module test). Safe to merge #13→#15→#16 first and reconcile during full Hopper support.", "zh": "无 P0 必拦缺陷、SM100 零回归；查出 4 项 P1 边界/测试缺口（实卡未跑到分片树多 chunk、`M=512` 跨 `mma.sync↔wgmma` ISA、`dist.is_initialized()` 漏检、`nn` 模块未实测）。可按 #13→#15→#16 先合，后续全量 Hopper 支持分支再统一收口。"}, "bullets": [], "color": "amber"}], "verify_label": {"en": "Review", "zh": "评审"}, "verify_strip": [{"label": {"en": "P0 Blockers · 0", "zh": "P0 必拦 · 0"}, "style": "pass"}, {"label": {"en": "SM100 Regression · 0", "zh": "SM100 回归 · 0"}, "style": "pass"}, {"label": {"en": "P1 Gaps · 4", "zh": "P1 缺口 · 4"}, "style": "wip"}, {"label": {"en": "Mergeable w/ Notes", "zh": "附注可合"}, "style": "pass"}]}, "summary_cards": [], "sections": [{"kind": "svg", "title": {"en": "1. Stacked PR Architecture & SM90 Execution Path", "zh": "1. 三条 PR 演进与 SM90 核心路径"}, "toc_label": {"en": "Architecture", "zh": "架构总览"}, "subtitle": "", "svg": {"en": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 860 286\" width=\"860\" height=\"286\">\n  <defs>\n    <marker id=\"ab\" viewBox=\"0 0 10 10\" refX=\"8.5\" refY=\"5\" markerWidth=\"6\" markerHeight=\"6\" orient=\"auto\">\n      <path d=\"M1.5 1.8 L8.5 5 L1.5 8.2\" fill=\"none\" stroke=\"#185FA5\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n    <\/marker>\n    <marker id=\"ap\" viewBox=\"0 0 10 10\" refX=\"8.5\" refY=\"5\" markerWidth=\"6\" markerHeight=\"6\" orient=\"auto\">\n      <path d=\"M1.5 1.8 L8.5 5 L1.5 8.2\" fill=\"none\" stroke=\"#534AB7\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n    <\/marker>\n    <marker id=\"ac\" viewBox=\"0 0 10 10\" refX=\"8.5\" refY=\"5\" markerWidth=\"6\" markerHeight=\"6\" orient=\"auto\">\n      <path d=\"M1.5 1.8 L8.5 5 L1.5 8.2\" fill=\"none\" stroke=\"#993C1D\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n    <\/marker>\n  <\/defs>\n  <rect x=\"0\" y=\"0\" width=\"860\" height=\"286\" fill=\"#FAF9F5\" rx=\"8\"/>\n\n  <!-- Left: Scope & Stacked PR Chain -->\n  <rect x=\"16\" y=\"16\" width=\"444\" height=\"44\" rx=\"7\" fill=\"#F1EFE8\" stroke=\"#888780\" stroke-width=\"1\" stroke-dasharray=\"5 3\"/>\n  <text x=\"76\" y=\"42\" font-size=\"11.5\" font-weight=\"500\" fill=\"#444441\" text-anchor=\"middle\">Untouched<\/text>\n  <text x=\"248\" y=\"42\" font-size=\"10.5\" font-family=\"ui-monospace, SFMono-Regular, Menlo, monospace\" fill=\"#5F5E5A\" text-anchor=\"middle\">SM100 P2P · FP8 · models · uv.lock<\/text>\n  <rect x=\"388\" y=\"27\" width=\"60\" height=\"22\" rx=\"11\" fill=\"#FFFFFF\" stroke=\"#B4B2A9\"/>\n  <text x=\"418\" y=\"42\" font-size=\"10\" fill=\"#5F5E5A\" text-anchor=\"middle\">0 diff<\/text>\n\n  <line x1=\"16\" y1=\"78\" x2=\"460\" y2=\"78\" stroke=\"#993C1D\" stroke-width=\"1.4\" stroke-dasharray=\"6 4\"/>\n  <rect x=\"108\" y=\"67\" width=\"260\" height=\"22\" rx=\"11\" fill=\"#FAECE7\" stroke=\"#993C1D\"/>\n  <text x=\"238\" y=\"82\" font-size=\"10.5\" font-weight=\"500\" fill=\"#712B13\" text-anchor=\"middle\">PR #13 → #15 → #16 · Standalone SM90 BF16 TP<\/text>\n\n  <!-- PR #13 -->\n  <rect x=\"16\" y=\"100\" width=\"444\" height=\"48\" rx=\"7\" fill=\"#EEEDFE\" stroke=\"#534AB7\" stroke-width=\"1.3\"/>\n  <text x=\"58\" y=\"128\" font-size=\"11.5\" font-weight=\"500\" fill=\"#3C3489\" text-anchor=\"middle\">PR #13<\/text>\n  <text x=\"238\" y=\"120\" font-size=\"11\" font-weight=\"500\" fill=\"#3C3489\" text-anchor=\"middle\">SM90 TP1 / TP2 Foundation<\/text>\n  <text x=\"238\" y=\"137\" font-size=\"10\" fill=\"#534AB7\" text-anchor=\"middle\">Triton fixed leaf (output=) + NCCL gather + SM100 guard<\/text>\n  <rect x=\"382\" y=\"113\" width=\"66\" height=\"22\" rx=\"11\" fill=\"#FFFFFF\" stroke=\"#534AB7\"/>\n  <text x=\"415\" y=\"128\" font-size=\"10\" font-weight=\"500\" fill=\"#3C3489\" text-anchor=\"middle\">+177 / -21<\/text>\n\n  <line x1=\"238\" y1=\"148\" x2=\"238\" y2=\"162\" stroke=\"#534AB7\" stroke-width=\"1.3\" marker-end=\"url(#ap)\"/>\n\n  <!-- PR #15 -->\n  <rect x=\"16\" y=\"164\" width=\"444\" height=\"46\" rx=\"7\" fill=\"#E6F1FB\" stroke=\"#185FA5\" stroke-width=\"1.3\"/>\n  <text x=\"58\" y=\"191\" font-size=\"11.5\" font-weight=\"500\" fill=\"#0C447C\" text-anchor=\"middle\">PR #15<\/text>\n  <text x=\"238\" y=\"183\" font-size=\"11\" font-weight=\"500\" fill=\"#0C447C\" text-anchor=\"middle\">Unlock TP4 &amp; TP8 (+12 / -1 inc.)<\/text>\n  <text x=\"238\" y=\"200\" font-size=\"10\" fill=\"#185FA5\" text-anchor=\"middle\">Drop TP&gt;2 cap · world_size check · TP2/4/8 NCCL tests<\/text>\n  <rect x=\"382\" y=\"176\" width=\"66\" height=\"22\" rx=\"11\" fill=\"#FFFFFF\" stroke=\"#185FA5\"/>\n  <text x=\"415\" y=\"191\" font-size=\"10\" font-weight=\"500\" fill=\"#0C447C\" text-anchor=\"middle\">TP 1/2/4/8<\/text>\n\n  <line x1=\"238\" y1=\"210\" x2=\"238\" y2=\"224\" stroke=\"#185FA5\" stroke-width=\"1.3\" marker-end=\"url(#ab)\"/>\n\n  <!-- PR #16 -->\n  <rect x=\"16\" y=\"226\" width=\"444\" height=\"46\" rx=\"7\" fill=\"#FAEEDA\" stroke=\"#854F0B\" stroke-width=\"1.3\"/>\n  <text x=\"58\" y=\"253\" font-size=\"11.5\" font-weight=\"500\" fill=\"#633806\" text-anchor=\"middle\">PR #16<\/text>\n  <text x=\"238\" y=\"245\" font-size=\"11\" font-weight=\"500\" fill=\"#633806\" text-anchor=\"middle\">3 SM90 Perf Opts (+203 / -22 inc.)<\/text>\n  <text x=\"238\" y=\"262\" font-size=\"10\" fill=\"#854F0B\" text-anchor=\"middle\">Fused leaf pair · 128×128×64 tile · sharded A2A tree<\/text>\n  <rect x=\"382\" y=\"238\" width=\"66\" height=\"22\" rx=\"11\" fill=\"#FFFFFF\" stroke=\"#854F0B\"/>\n  <text x=\"415\" y=\"253\" font-size=\"10\" font-weight=\"500\" fill=\"#633806\" text-anchor=\"middle\">11 files<\/text>\n\n  <!-- Right: PR #16 Mechanism & Sharded Tree -->\n  <rect x=\"478\" y=\"16\" width=\"366\" height=\"256\" rx=\"9\" fill=\"#FFFFFF\" stroke=\"#185FA5\" stroke-width=\"1.2\"/>\n  <text x=\"661\" y=\"38\" font-size=\"12\" font-weight=\"500\" fill=\"#0C447C\" text-anchor=\"middle\">PR #16 SM90 Dispatch &amp; Collective Path<\/text>\n\n  <!-- Box 1: Local Leaves -->\n  <rect x=\"492\" y=\"50\" width=\"338\" height=\"90\" rx=\"6\" fill=\"#EEEDFE\" stroke=\"#534AB7\" stroke-width=\"1\"/>\n  <text x=\"504\" y=\"68\" font-size=\"10.5\" font-weight=\"500\" fill=\"#3C3489\">Step 1 · Local Leaf GEMM (fixed BLOCK_K=64)<\/text>\n\n  <rect x=\"502\" y=\"76\" width=\"152\" height=\"54\" rx=\"5\" fill=\"#FFFFFF\" stroke=\"#534AB7\" stroke-width=\"0.9\"/>\n  <text x=\"578\" y=\"92\" font-size=\"10\" font-weight=\"500\" fill=\"#3C3489\" text-anchor=\"middle\">Small M ≤ 32 (2 leaves)<\/text>\n  <text x=\"578\" y=\"106\" font-size=\"9.5\" fill=\"#534AB7\" text-anchor=\"middle\">Fused PAIR=True kernel<\/text>\n  <text x=\"578\" y=\"120\" font-size=\"9.3\" fill=\"#5F5E5A\" text-anchor=\"middle\">bf16(L)+bf16(R) · -2 launches<\/text>\n\n  <rect x=\"666\" y=\"76\" width=\"154\" height=\"54\" rx=\"5\" fill=\"#FFFFFF\" stroke=\"#854F0B\" stroke-width=\"0.9\"/>\n  <text x=\"743\" y=\"92\" font-size=\"10\" font-weight=\"500\" fill=\"#633806\" text-anchor=\"middle\">Large M ≥ 512 (aligned)<\/text>\n  <text x=\"743\" y=\"106\" font-size=\"9.5\" fill=\"#854F0B\" text-anchor=\"middle\">128×128×64 tile (wgmma)<\/text>\n  <text x=\"743\" y=\"120\" font-size=\"9.3\" fill=\"#993C1D\" text-anchor=\"middle\">P1 note: mma.sync↔wgmma<\/text>\n\n  <!-- Arrow down -->\n  <line x1=\"661\" y1=\"140\" x2=\"661\" y2=\"154\" stroke=\"#185FA5\" stroke-width=\"1.3\" marker-end=\"url(#ab)\"/>\n\n  <!-- Box 2: Collective -->\n  <rect x=\"492\" y=\"156\" width=\"338\" height=\"104\" rx=\"6\" fill=\"#E6F1FB\" stroke=\"#185FA5\" stroke-width=\"1\"/>\n  <text x=\"504\" y=\"174\" font-size=\"10.5\" font-weight=\"500\" fill=\"#0C447C\">Step 2 · Rank Tree Collective (0-ULP BF16 order)<\/text>\n\n  <rect x=\"502\" y=\"182\" width=\"318\" height=\"28\" rx=\"4\" fill=\"#F1EFE8\" stroke=\"#888780\" stroke-width=\"0.8\"/>\n  <text x=\"661\" y=\"200\" font-size=\"9.8\" fill=\"#444441\" text-anchor=\"middle\">TP2 or M&lt;1024 or explicit chunk_rows → bounded all_gather + tree<\/text>\n\n  <rect x=\"502\" y=\"216\" width=\"94\" height=\"36\" rx=\"4\" fill=\"#FFFFFF\" stroke=\"#185FA5\" stroke-width=\"0.9\"/>\n  <text x=\"549\" y=\"232\" font-size=\"9.8\" font-weight=\"500\" fill=\"#0C447C\" text-anchor=\"middle\">all_to_all<\/text>\n  <text x=\"549\" y=\"245\" font-size=\"9\" fill=\"#185FA5\" text-anchor=\"middle\">disjoint stripes<\/text>\n\n  <line x1=\"596\" y1=\"234\" x2=\"610\" y2=\"234\" stroke=\"#185FA5\" stroke-width=\"1.3\" marker-end=\"url(#ab)\"/>\n\n  <rect x=\"614\" y=\"216\" width=\"98\" height=\"36\" rx=\"4\" fill=\"#EEEDFE\" stroke=\"#534AB7\" stroke-width=\"0.9\"/>\n  <text x=\"663\" y=\"232\" font-size=\"9.8\" font-weight=\"500\" fill=\"#3C3489\" text-anchor=\"middle\">Local tree<\/text>\n  <text x=\"663\" y=\"245\" font-size=\"9\" fill=\"#534AB7\" text-anchor=\"middle\">rank 0..TP-1<\/text>\n\n  <line x1=\"712\" y1=\"234\" x2=\"726\" y2=\"234\" stroke=\"#185FA5\" stroke-width=\"1.3\" marker-end=\"url(#ab)\"/>\n\n  <rect x=\"730\" y=\"216\" width=\"90\" height=\"36\" rx=\"4\" fill=\"#FFFFFF\" stroke=\"#185FA5\" stroke-width=\"0.9\"/>\n  <text x=\"775\" y=\"232\" font-size=\"9.8\" font-weight=\"500\" fill=\"#0C447C\" text-anchor=\"middle\">all_gather<\/text>\n  <text x=\"775\" y=\"245\" font-size=\"9\" fill=\"#185FA5\" text-anchor=\"middle\">2×–4.6× less BW<\/text>\n<\/svg>\n", "zh": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 860 286\" width=\"860\" height=\"286\">\n  <defs>\n    <marker id=\"ab\" viewBox=\"0 0 10 10\" refX=\"8.5\" refY=\"5\" markerWidth=\"6\" markerHeight=\"6\" orient=\"auto\">\n      <path d=\"M1.5 1.8 L8.5 5 L1.5 8.2\" fill=\"none\" stroke=\"#185FA5\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n    <\/marker>\n    <marker id=\"ap\" viewBox=\"0 0 10 10\" refX=\"8.5\" refY=\"5\" markerWidth=\"6\" markerHeight=\"6\" orient=\"auto\">\n      <path d=\"M1.5 1.8 L8.5 5 L1.5 8.2\" fill=\"none\" stroke=\"#534AB7\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n    <\/marker>\n    <marker id=\"ac\" viewBox=\"0 0 10 10\" refX=\"8.5\" refY=\"5\" markerWidth=\"6\" markerHeight=\"6\" orient=\"auto\">\n      <path d=\"M1.5 1.8 L8.5 5 L1.5 8.2\" fill=\"none\" stroke=\"#993C1D\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n    <\/marker>\n  <\/defs>\n  <rect x=\"0\" y=\"0\" width=\"860\" height=\"286\" fill=\"#FAF9F5\" rx=\"8\"/>\n\n  <!-- Left: Scope & Stacked PR Chain -->\n  <rect x=\"16\" y=\"16\" width=\"444\" height=\"44\" rx=\"7\" fill=\"#F1EFE8\" stroke=\"#888780\" stroke-width=\"1\" stroke-dasharray=\"5 3\"/>\n  <text x=\"72\" y=\"42\" font-size=\"11.5\" font-weight=\"500\" fill=\"#444441\" text-anchor=\"middle\">未触碰层<\/text>\n  <text x=\"248\" y=\"42\" font-size=\"10.5\" font-family=\"ui-monospace, SFMono-Regular, Menlo, monospace\" fill=\"#5F5E5A\" text-anchor=\"middle\">SM100 P2P · FP8 · 模型集成 · uv.lock<\/text>\n  <rect x=\"392\" y=\"27\" width=\"56\" height=\"22\" rx=\"11\" fill=\"#FFFFFF\" stroke=\"#B4B2A9\"/>\n  <text x=\"420\" y=\"42\" font-size=\"10\" fill=\"#5F5E5A\" text-anchor=\"middle\">不动<\/text>\n\n  <line x1=\"16\" y1=\"78\" x2=\"460\" y2=\"78\" stroke=\"#993C1D\" stroke-width=\"1.4\" stroke-dasharray=\"6 4\"/>\n  <rect x=\"100\" y=\"67\" width=\"276\" height=\"22\" rx=\"11\" fill=\"#FAECE7\" stroke=\"#993C1D\"/>\n  <text x=\"238\" y=\"82\" font-size=\"10.5\" font-weight=\"500\" fill=\"#712B13\" text-anchor=\"middle\">PR #13 → #15 → #16 · 仅改独立 SM90 BF16 TP<\/text>\n\n  <!-- PR #13 -->\n  <rect x=\"16\" y=\"100\" width=\"444\" height=\"48\" rx=\"7\" fill=\"#EEEDFE\" stroke=\"#534AB7\" stroke-width=\"1.3\"/>\n  <text x=\"58\" y=\"128\" font-size=\"11.5\" font-weight=\"500\" fill=\"#3C3489\" text-anchor=\"middle\">PR #13<\/text>\n  <text x=\"238\" y=\"120\" font-size=\"11\" font-weight=\"500\" fill=\"#3C3489\" text-anchor=\"middle\">打通 SM90 TP1 / TP2 基础通路<\/text>\n  <text x=\"238\" y=\"137\" font-size=\"10\" fill=\"#534AB7\" text-anchor=\"middle\">固定 tile Triton 叶子（加 output=）+ NCCL gather<\/text>\n  <rect x=\"382\" y=\"113\" width=\"66\" height=\"22\" rx=\"11\" fill=\"#FFFFFF\" stroke=\"#534AB7\"/>\n  <text x=\"415\" y=\"128\" font-size=\"10\" font-weight=\"500\" fill=\"#3C3489\" text-anchor=\"middle\">+177 / -21<\/text>\n\n  <line x1=\"238\" y1=\"148\" x2=\"238\" y2=\"162\" stroke=\"#534AB7\" stroke-width=\"1.3\" marker-end=\"url(#ap)\"/>\n\n  <!-- PR #15 -->\n  <rect x=\"16\" y=\"164\" width=\"444\" height=\"46\" rx=\"7\" fill=\"#E6F1FB\" stroke=\"#185FA5\" stroke-width=\"1.3\"/>\n  <text x=\"58\" y=\"191\" font-size=\"11.5\" font-weight=\"500\" fill=\"#0C447C\" text-anchor=\"middle\">PR #15<\/text>\n  <text x=\"238\" y=\"183\" font-size=\"11\" font-weight=\"500\" fill=\"#0C447C\" text-anchor=\"middle\">解禁 TP4 与 TP8（增量 +12 / -1）<\/text>\n  <text x=\"238\" y=\"200\" font-size=\"10\" fill=\"#185FA5\" text-anchor=\"middle\">去掉 TP&gt;2 拦截 · 校进程组大小 · 补 TP2/4/8 单测<\/text>\n  <rect x=\"382\" y=\"176\" width=\"66\" height=\"22\" rx=\"11\" fill=\"#FFFFFF\" stroke=\"#185FA5\"/>\n  <text x=\"415\" y=\"191\" font-size=\"10\" font-weight=\"500\" fill=\"#0C447C\" text-anchor=\"middle\">TP 1/2/4/8<\/text>\n\n  <line x1=\"238\" y1=\"210\" x2=\"238\" y2=\"224\" stroke=\"#185FA5\" stroke-width=\"1.3\" marker-end=\"url(#ab)\"/>\n\n  <!-- PR #16 -->\n  <rect x=\"16\" y=\"226\" width=\"444\" height=\"46\" rx=\"7\" fill=\"#FAEEDA\" stroke=\"#854F0B\" stroke-width=\"1.3\"/>\n  <text x=\"58\" y=\"253\" font-size=\"11.5\" font-weight=\"500\" fill=\"#633806\" text-anchor=\"middle\">PR #16<\/text>\n  <text x=\"238\" y=\"245\" font-size=\"11\" font-weight=\"500\" fill=\"#633806\" text-anchor=\"middle\">SM90 三项定向加速（增量 +203 / -22）<\/text>\n  <text x=\"238\" y=\"262\" font-size=\"10\" fill=\"#854F0B\" text-anchor=\"middle\">双叶融合 · 128×128×64 大 tile · 分片 A2A 归约树<\/text>\n  <rect x=\"382\" y=\"238\" width=\"66\" height=\"22\" rx=\"11\" fill=\"#FFFFFF\" stroke=\"#854F0B\"/>\n  <text x=\"415\" y=\"253\" font-size=\"10\" font-weight=\"500\" fill=\"#633806\" text-anchor=\"middle\">共 11 文件<\/text>\n\n  <!-- Right: PR #16 Mechanism & Sharded Tree -->\n  <rect x=\"478\" y=\"16\" width=\"366\" height=\"256\" rx=\"9\" fill=\"#FFFFFF\" stroke=\"#185FA5\" stroke-width=\"1.2\"/>\n  <text x=\"661\" y=\"38\" font-size=\"12\" font-weight=\"500\" fill=\"#0C447C\" text-anchor=\"middle\">PR #16 SM90 核心算子与通信路径<\/text>\n\n  <!-- Box 1: Local Leaves -->\n  <rect x=\"492\" y=\"50\" width=\"338\" height=\"90\" rx=\"6\" fill=\"#EEEDFE\" stroke=\"#534AB7\" stroke-width=\"1\"/>\n  <text x=\"504\" y=\"68\" font-size=\"10.5\" font-weight=\"500\" fill=\"#3C3489\">步骤 1 · 本地叶子 GEMM（保持 BLOCK_K=64）<\/text>\n\n  <rect x=\"502\" y=\"76\" width=\"152\" height=\"54\" rx=\"5\" fill=\"#FFFFFF\" stroke=\"#534AB7\" stroke-width=\"0.9\"/>\n  <text x=\"578\" y=\"92\" font-size=\"10\" font-weight=\"500\" fill=\"#3C3489\" text-anchor=\"middle\">小批 M ≤ 32（双叶）<\/text>\n  <text x=\"578\" y=\"106\" font-size=\"9.5\" fill=\"#534AB7\" text-anchor=\"middle\">单 kernel PAIR=True 融合<\/text>\n  <text x=\"578\" y=\"120\" font-size=\"9.3\" fill=\"#5F5E5A\" text-anchor=\"middle\">先转 BF16 再加 · 省 2 次启动<\/text>\n\n  <rect x=\"666\" y=\"76\" width=\"154\" height=\"54\" rx=\"5\" fill=\"#FFFFFF\" stroke=\"#854F0B\" stroke-width=\"0.9\"/>\n  <text x=\"743\" y=\"92\" font-size=\"10\" font-weight=\"500\" fill=\"#633806\" text-anchor=\"middle\">大批 M ≥ 512（对齐）<\/text>\n  <text x=\"743\" y=\"106\" font-size=\"9.5\" fill=\"#854F0B\" text-anchor=\"middle\">128×128×64 tile（wgmma）<\/text>\n  <text x=\"743\" y=\"120\" font-size=\"9.3\" fill=\"#993C1D\" text-anchor=\"middle\">P1 风险：跨 mma.sync↔wgmma<\/text>\n\n  <!-- Arrow down -->\n  <line x1=\"661\" y1=\"140\" x2=\"661\" y2=\"154\" stroke=\"#185FA5\" stroke-width=\"1.3\" marker-end=\"url(#ab)\"/>\n\n  <!-- Box 2: Collective -->\n  <rect x=\"492\" y=\"156\" width=\"338\" height=\"104\" rx=\"6\" fill=\"#E6F1FB\" stroke=\"#185FA5\" stroke-width=\"1\"/>\n  <text x=\"504\" y=\"174\" font-size=\"10.5\" font-weight=\"500\" fill=\"#0C447C\">步骤 2 · 跨卡归约树（严格按 rank 顺序保 0-ULP）<\/text>\n\n  <rect x=\"502\" y=\"182\" width=\"318\" height=\"28\" rx=\"4\" fill=\"#F1EFE8\" stroke=\"#888780\" stroke-width=\"0.8\"/>\n  <text x=\"661\" y=\"200\" font-size=\"9.8\" fill=\"#444441\" text-anchor=\"middle\">TP2 / M&lt;1024 / 显式 chunk_rows → 有界 all_gather + 树归约<\/text>\n\n  <rect x=\"502\" y=\"216\" width=\"94\" height=\"36\" rx=\"4\" fill=\"#FFFFFF\" stroke=\"#185FA5\" stroke-width=\"0.9\"/>\n  <text x=\"549\" y=\"232\" font-size=\"9.8\" font-weight=\"500\" fill=\"#0C447C\" text-anchor=\"middle\">all_to_all<\/text>\n  <text x=\"549\" y=\"245\" font-size=\"9\" fill=\"#185FA5\" text-anchor=\"middle\">按条带分片<\/text>\n\n  <line x1=\"596\" y1=\"234\" x2=\"610\" y2=\"234\" stroke=\"#185FA5\" stroke-width=\"1.3\" marker-end=\"url(#ab)\"/>\n\n  <rect x=\"614\" y=\"216\" width=\"98\" height=\"36\" rx=\"4\" fill=\"#EEEDFE\" stroke=\"#534AB7\" stroke-width=\"0.9\"/>\n  <text x=\"663\" y=\"232\" font-size=\"9.8\" font-weight=\"500\" fill=\"#3C3489\" text-anchor=\"middle\">本卡树归约<\/text>\n  <text x=\"663\" y=\"245\" font-size=\"9\" fill=\"#534AB7\" text-anchor=\"middle\">rank 0..TP-1<\/text>\n\n  <line x1=\"712\" y1=\"234\" x2=\"726\" y2=\"234\" stroke=\"#185FA5\" stroke-width=\"1.3\" marker-end=\"url(#ab)\"/>\n\n  <rect x=\"730\" y=\"216\" width=\"90\" height=\"36\" rx=\"4\" fill=\"#FFFFFF\" stroke=\"#185FA5\" stroke-width=\"0.9\"/>\n  <text x=\"775\" y=\"232\" font-size=\"9.8\" font-weight=\"500\" fill=\"#0C447C\" text-anchor=\"middle\">all_gather<\/text>\n  <text x=\"775\" y=\"245\" font-size=\"9\" fill=\"#185FA5\" text-anchor=\"middle\">通信降 2–4.6×<\/text>\n<\/svg>\n"}, "caption": ""}, {"kind": "table", "title": {"en": "2. Per-PR Breakdown (#13 → #15 → #16)", "zh": "2. 三条 PR 逐条拆解（#13 → #15 → #16）"}, "toc_label": {"en": "Per-PR Split", "zh": "逐条拆解"}, "subtitle": {"en": "Incremental changes built sequentially on main", "zh": "基于 main 的逐层增量改动与各自评审结论"}, "headers": [{"en": "PR", "zh": "PR"}, {"en": "Incremental Diff", "zh": "增量体量"}, {"en": "What It Does", "zh": "具体干了什么"}, {"en": "Verdict", "zh": "单条裁决"}], "rows": [[{"en": "PR #13 · TP1/TP2", "zh": "PR #13 · TP1/TP2"}, {"en": "`+177 / -21` (7 files)", "zh": "`+177 / -21`（7 文件）"}, {"en": "Adds `output=` to `_fixed_matmul`, routes SM90 leaves to Triton + stream-private scratch, skips SM100 `SymmSlotRing` to use NCCL gather, adds CPU dispatch tests & 2-GPU SM90 test.", "zh": "`_fixed_matmul` 加原地 `output=`；SM90 叶子走 Triton + 流私有临时显存；跳过 SM100 `SymmSlotRing` 走有界 NCCL gather；补 CPU 与 2 卡 SM90 测试。"}, {"status": {"en": "APPROVE", "zh": "直接通过"}, "style": "pass"}], [{"en": "PR #15 · TP4/TP8", "zh": "PR #15 · TP4/TP8"}, {"en": "`+12 / -1` inc. (6 files)", "zh": "增量 `+12 / -1`（6 文件）"}, {"en": "Drops `resolved_tp > 2` guard on SM90, generalizes `world_size` mismatch check for `group=None`, expands CPU/GPU NCCL tests to TP=2/4/8 × leaves=2/4/8 + residual.", "zh": "移除 SM90 `tp > 2` 拦截，把 `group=None` 的进程组大小检查推广到 TP>1，单测扩展到 TP2/4/8 × leaves=2/4/8 并补 residual 校验。"}, {"status": {"en": "PASS · 1 P1", "zh": "可合 · 1 处小修"}, "style": "info"}], [{"en": "PR #16 · Perf Opts", "zh": "PR #16 · 性能优化"}, {"en": "`+203 / -22` inc. (7 files)", "zh": "增量 `+203 / -22`（7 文件）"}, {"en": "Adds `PAIR=True` fused 2-leaf Triton kernel (`M≤32`), `128×128×64` tile (`M≥512`), `_sm90_sharded_tree` (`all_to_all → tree → all_gather` for TP4/8 `M≥1024`), plus CPU sharded-tree mock & docs.", "zh": "新增 `M≤32` 双叶融合 `PAIR=True`、`M≥512` `128×128×64` 大 tile、`TP4/8 & M≥1024` 分片归约树 `_sm90_sharded_tree`，并补 CPU 分片测试与 5 篇文档。"}, {"status": {"en": "MERGE w/ P1 NOTES", "zh": "附注可合"}, "style": "wip"}]]}, {"kind": "table", "title": {"en": "3. Isolated AI Code Review Findings", "zh": "3. 上下文隔离 AI 深度评审发现"}, "toc_label": {"en": "AI Review", "zh": "AI 评审结论"}, "subtitle": {"en": "Independent audit of 0-ULP invariance, CUDA Graph safety, SM100 zero-regression, and test gaps", "zh": "重点核查 0-ULP 数学等价、CUDA Graph 安全、SM100 零回归与实卡测试盲区"}, "headers": [{"en": "Severity", "zh": "级别"}, {"en": "Location", "zh": "位置"}, {"en": "Finding (Code-Verified)", "zh": "问题与代码依据"}, {"en": "Recommendation", "zh": "处理建议"}], "rows": [[{"status": {"en": "P0 · None", "zh": "P0 · 无"}, "style": "pass"}, {"en": "Core kernels & ops", "zh": "核心算子与入口"}, {"en": "`PAIR=True` matches canonical `bf16(L)+bf16(R)`; `_sm90_sharded_tree` preserves rank order & 20 MiB cap; SM90 allocations stay in capture pool; all SM100 paths remain gated by `is_sm100`.", "zh": "`PAIR=True` 舍入边界与规范树一致；分片树保持 rank 顺序与 20 MiB 上限；SM90 临时显存留在图捕获池；SM100 路径全部零改动。"}, {"en": "Safe to merge without blocking.", "zh": "无阻断项，可合。"}], [{"status": {"en": "P1 · Test Gap", "zh": "P1 · 漏测"}, "style": "wip"}, {"en": "`test_tp_tree_0ulp.py`", "zh": "`test_tp_tree_0ulp.py`"}, {"en": "Real GPU tests never exercise multi-chunk `_sm90_sharded_tree`: the `for m` loop passes `chunk_rows=128` (bypassing it), while `M=1025, N=5120` fits in 1 stripe (`offset=0` only).", "zh": "真机多卡测试从未跑过 `_sm90_sharded_tree` 多块循环：`for m` 传了 `chunk_rows=128` 直接绕过，而 `M=1025, N=5120` 单条带装得下（只跑 1 轮）。"}, {"en": "Add `M=2049`/`4097` with `chunk_rows=None` on real SM90 GPUs.", "zh": "补 `M=2049/4097` 且 `chunk_rows=None` 的实卡校验。"}], [{"status": {"en": "P1 · ISA Risk", "zh": "P1 · ISA 边界"}, "style": "wip"}, {"en": "`fixed_matmul.py`", "zh": "`fixed_matmul.py`"}, {"en": "`M=512` crosses Hopper `mma.sync` (`16×16×64`, 1 warp) ↔ `wgmma` (`128×128×64`, 4 warps). At `M=4097`, TP1 splits `[4096, 1]` across both ISAs while TP8 stays on `wgmma`; adversarial cancellation values are untested.", "zh": "`M=512` 跨越了 Hopper `mma.sync`（1 warp）↔ `wgmma`（4 warps）指令集边界。`M=4097` 时 TP1 尾块会混用两套指令，缺极端消去值测试。"}, {"en": "Unify SM90 leaves on a single WGMMA backend during full Hopper integration.", "zh": "后续全量 Hopper 接入时统一走同一 WGMMA 后端消除跨 ISA 风险。"}], [{"status": {"en": "P1 · Guard", "zh": "P1 · 异常防护"}, "style": "wip"}, {"en": "`tp_tree.py`", "zh": "`tp_tree.py`"}, {"en": "`dist.get_world_size()` is called when `group is None` without checking `dist.is_initialized()`, throwing a raw PyTorch error instead of the clean `ValueError`.", "zh": "`group is None` 分支直接调 `dist.get_world_size()` 未先判 `dist.is_initialized()`，未初始化分布式时会抛出原始 PyTorch 报错。"}, {"en": "Add `not dist.is_initialized() or ...` guard.", "zh": "补 `not dist.is_initialized() or ...` 判断。"}], [{"status": {"en": "P1 · Coverage", "zh": "P1 · 覆盖缺口"}, "style": "wip"}, {"en": "`test_tp_tree_0ulp.py`", "zh": "`test_tp_tree_0ulp.py`"}, {"en": "`nn.InvariantTPRowParallelLinear` (with bias/3D input), non-ones `grad_output`, `N%128!=0`, and `k_leaf%64!=0` are not covered on SM90 GPUs; eager multi-leaf scratch is re-allocated per call.", "zh": "文档宣称支持的 `nn.InvariantTPRowParallelLinear`、非全 1 梯度、`N%128!=0` 与 `k_leaf%64!=0` 未在 SM90 实测；eager 模式多叶 scratch 未复用。"}, {"en": "Close in follow-up Hopper PR; reuse `_get_local_leaf_scratch` (already graph-safe).", "zh": "后续 Hopper PR 一并补齐测试并复用已兼容图捕获的 `_get_local_leaf_scratch`。"}], [{"status": {"en": "P2 · Polish", "zh": "P2 · 细节优化"}, "style": "info"}, {"en": "`fixed_matmul` · `tp_tree`", "zh": "`fixed_matmul` · `tp_tree`"}, {"en": "Cast `K` to `tl.int64` in right-half pointer math; guard `stripe <= 0` in `_sm90_sharded_tree`; replace `not sm100` checks with explicit multi-arch dispatch; merge 12 NCCL spawns per TP size.", "zh": "右半片指针偏移补 `tl.int64`；分片树补 `stripe <= 0` 保护；用显式多架构分发替换 `not sm100`；合并 12 次重复 `mp.spawn` 缩短 CI。"}, {"en": "Non-blocking; clean up during multi-arch rebase.", "zh": "不阻断合并，在多架构 rebase 时顺手收口。"}]]}, {"kind": "bullets", "title": {"en": "4. Integration Plan With Upcoming Full Hopper Support", "zh": "4. 后续全量 Hopper 支持的融合建议"}, "toc_label": {"en": "Integration", "zh": "融合计划"}, "subtitle": "", "items": [{"en": "Keep & generalize `_sm90_sharded_tree`: the all-to-all → local canonical tree → all-gather pattern cuts NCCL traffic by 2× (TP4) to 4.6× (TP8) at 0-ULP and 20 MiB cap—worth keeping as the shared NCCL fallback for non-P2P/PCIe topologies.", "zh": "保留并泛化 `_sm90_sharded_tree`：`all-to-all → 本卡规范树 → all-gather` 在 0-ULP 与 20 MiB 上限下把 NCCL 通信量压降 2×（TP4）到 4.6×（TP8），非常值得保留作无 P2P/PCIe 场景的通用 NCCL 回退。"}, {"en": "Unify leaf GEMMs under multi-arch dispatch: on rebase, route SM90 `tp_tree` leaves through the unified L3 Hopper BF16/K-tree WGMMA dispatcher instead of `fixed_matmul.py` special flags, avoiding cross-ISA (`mma.sync` vs `wgmma`) splits and extending fused K-tree beyond `M≤32, 2 leaves`.", "zh": "叶子算子统一收口至多架构分发层：rebase 时将 SM90 `tp_tree` 叶子切到统一 L3 WGMMA / K-tree 分发，避免 `fixed_matmul.py` 跨 ISA 分叉，并把融合多叶从 `M≤32、2 叶` 推广到更广形状。"}, {"en": "Merge order: merge sequentially `#13 → #15 → #16` (each PR targets `main` and builds on the prior one), then rebase the full multi-arch Hopper PR on top of `main`.", "zh": "合并顺序：按 `#13 → #15 → #16` 依次合入 `main`（后者含前者提交），随后将全量 Hopper 支持分支 rebase 到新 `main` 上。"}]}], "tree": {"title": {"en": "5. Changed Files (11 files · +392/-44)", "zh": "5. 改动目录树（11 文件 · +392/-44）"}, "toc_label": {"en": "Diff Tree", "zh": "改动目录树"}, "subtitle": {"en": "Click any file to view compact unified diff", "zh": "点任意文件展开精简 Diff"}, "footer_note": {"en": "Blue +added · Coral -removed", "zh": "蓝 +新增 · 珊瑚 -删除"}, "categories": [{"id": "core", "label": {"en": "Kernels & API", "zh": "算子与接口"}, "legend": {"en": "Kernels & API (4)", "zh": "算子与接口（4）"}, "hex": "#534AB7"}, {"id": "test", "label": {"en": "Tests", "zh": "测试"}, "legend": {"en": "Tests (2)", "zh": "测试（2）"}, "hex": "#185FA5"}, {"id": "doc", "label": {"en": "Docs", "zh": "文档"}, "legend": {"en": "Docs (5)", "zh": "文档（5）"}, "hex": "#854F0B"}], "root": {"type": "dir", "name": "Invariant-kernel/", "cat": "root", "open": true, "isRoot": true, "desc": {"en": "Repo root (origin/main...PR #16)", "zh": "仓库根目录（相对 origin/main 的 #13+#15+#16 总变更）"}, "children": [{"type": "note", "name": "sm100_core · dist_p2p · fp8/ · uv.lock", "badge": {"en": "0 diff", "zh": "不动"}, "desc": {"en": "SM100 P2P/GEMM kernels, FP8 stack, model integrations, and lockfile remain untouched", "zh": "SM100 P2P 与 GEMM 核心、FP8、整模型集成及依赖锁均未改动"}}, {"type": "dir", "name": "src/", "cat": "core", "open": true, "desc": {"en": "Package source", "zh": "核心源码"}, "children": [{"type": "dir", "name": "invariant_kernel/", "cat": "core", "open": true, "desc": {"en": "Main Python package", "zh": "主 Python 包"}, "children": [{"type": "dir", "name": "kernels/", "cat": "core", "open": true, "desc": {"en": "GPU kernels", "zh": "GPU 算子内核"}, "children": [{"type": "dir", "name": "common/", "cat": "core", "open": true, "desc": {"en": "Shared multi-model kernels", "zh": "跨模型公共算子"}, "children": [{"type": "dir", "name": "linear/", "cat": "core", "open": true, "desc": {"en": "Fixed-tile & TP linear kernels", "zh": "固定 tile 与 TP 线性算子"}, "children": [{"type": "file", "name": "tp_tree.py", "path": "src/invariant_kernel/kernels/common/linear/tp_tree.py", "cat": "core", "badge": {"en": "Core", "zh": "核心"}, "added": 71, "deleted": 20, "desc": {"en": "#13/#15/#16: Admit SM90 TP1/2/4/8 via Triton leaves + NCCL; add M≤32 fused-pair dispatch and M≥1024 sharded all-to-all tree reduction", "zh": "#13/#15/#16：放开 SM90 TP1/2/4/8（Triton 叶子 + NCCL），新增 M≤32 双叶融合分发与 M≥1024 分片 all-to-all 归约树"}, "diff": "@@ -9,5 +9,5 @@ K-slices using a fixed BF16 binary reduction tree:\n     node(left, right) = (left.to(float32) + right.to(float32)).to(bfloat16)\n \n-Each leaf ``X_l @ W_l^T`` executes through :mod:`.sm100_core` (0-ULP bitwise\n+On SM100 each leaf executes through :mod:`.sm100_core` (0-ULP bitwise\n identical to ``deep_gemm.bf16_gemm_nt(..., compiled_dims=\"nk\")``). Every rank\n ``r in [0, tp_size)`` owns ``leaves_per_rank = num_leaves // tp_size``\n@@ -22,4 +22,9 @@ Because the tree topology and every BF16 rounding boundary depend solely on\n 0-ULP (``diff_bits == 0``) with zero ``tbik_nvshmem`` C++ build dependency.\n \n+SM90 supports TP=1/2/4/8 with fixed Triton matmul and bounded NCCL collectives.\n+For TP4/8 with M >= 1024 and default chunking, each rank reduces disjoint\n+stripes in canonical rank order before gathering final BF16 values.\n+Parity is within one architecture at a fixed leaf count.\n+\n Communication memory stays bounded across token counts:\n - NVLink P2P primary path: reusable 3-slot symmetric staging buffer via\n@@ -28,6 +33,6 @@ Communication memory stays bounded across token counts:\n   CUDA Graph capture/replay), chunking ``M > chunk_rows`` across\n   ``chunk_rows <= 1024`` rows.\n-- NCCL fallback path: unchunked ``all_gather`` for ``M <= 256`` and chunked\n-  ``all_gather`` capped at ``<= 20 MiB`` for ``M > 256``.\n+- NCCL path: unchunked ``all_gather`` for ``M <= 256``. For larger inputs the\n+  default chunk size targets 20 MiB per rank. Explicit ``chunk_rows`` overrides it.\n \"\"\"\n \n@@ -41,5 +46,6 @@ import torch\n import torch.distributed as dist\n \n-from ..arch import is_sm100\n+from ..arch import is_sm90, is_sm100\n+from .fixed_matmul import _fixed_matmul\n from ..dist_p2p import (\n     DEFAULT_MAX_CHUNK_ROWS,\n@@ -302,6 +308,6 @@ def _validate_local_inputs(\n     if not x_local.is_cuda or x_local.device != w_local.device:\n         raise RuntimeError(\"tp_row_parallel_linear requires tensors on one CUDA device\")\n-    if not is_sm100(x_local.device):\n-        raise RuntimeError(\"tp_row_parallel_linear supports only B200/SM100\")\n+    if not (is_sm100(x_local.device) or is_sm90(x_local.device)):\n+        raise RuntimeError(\"tp_row_parallel_linear requires SM90 or SM100\")\n \n     def _aligned_row_major(t: torch.Tensor) -> bool:\n@@ -339,5 +345,9 @@ def _run_local_forward_unchecked(\n@@ ... (128 more lines omitted) @@"}, {"type": "file", "name": "fixed_matmul.py", "path": "src/invariant_kernel/kernels/common/linear/fixed_matmul.py", "cat": "core", "badge": {"en": "Core", "zh": "核心"}, "added": 59, "deleted": 15, "desc": {"en": "#13/#16: Add in-place output= buffer, extract _fixed_dot_tile, add PAIR=True fused 2-leaf BF16 reduction and 128×128×64 tile for aligned M≥512", "zh": "#13/#16：新增原地 output= 写入、抽取 _fixed_dot_tile，实现 PAIR=True 双叶 BF16 融合与对齐 M≥512 的 128×128×64 大 tile"}, "diff": "@@ -12,10 +12,11 @@ import triton.language as tl\n \n @triton.jit\n-def _qwen35_fixed_matmul_kernel(\n+def _fixed_dot_tile(\n     a_ptr,\n     b_ptr,\n-    c_ptr,\n-    M,\n-    N: tl.constexpr,\n+    offs_m,\n+    offs_n,\n+    valid_m,\n+    valid_n,\n     K: tl.constexpr,\n     stride_am,\n@@ -23,14 +24,8 @@ def _qwen35_fixed_matmul_kernel(\n     stride_bn,\n     stride_bk,\n-    stride_cm,\n-    stride_cn,\n     BLOCK_M: tl.constexpr,\n     BLOCK_N: tl.constexpr,\n     BLOCK_K: tl.constexpr,\n ):\n-    pid_m = tl.program_id(0).to(tl.int64)\n-    pid_n = tl.program_id(1).to(tl.int64)\n-    offs_m = pid_m * BLOCK_M + tl.arange(0, BLOCK_M).to(tl.int64)\n-    offs_n = pid_n * BLOCK_N + tl.arange(0, BLOCK_N).to(tl.int64)\n     offs_k = tl.arange(0, BLOCK_K).to(tl.int64)\n     acc = tl.zeros((BLOCK_M, BLOCK_N), tl.float32)\n@@ -39,17 +34,56 @@ def _qwen35_fixed_matmul_kernel(\n         a = tl.load(\n             a_ptr + offs_m[:, None] * stride_am + k[None, :] * stride_ak,\n-            mask=(offs_m[:, None] < M) & (k[None, :] < K),\n+            mask=valid_m[:, None] & (k[None, :] < K),\n             other=0.0,\n         )\n         b = tl.load(\n             b_ptr + offs_n[None, :] * stride_bn + k[:, None] * stride_bk,\n-            mask=(offs_n[None, :] < N) & (k[:, None] < K),\n+            mask=valid_n[None, :] & (k[:, None] < K),\n             other=0.0,\n         )\n@@ ... (81 more lines omitted) @@"}]}]}]}, {"type": "dir", "name": "ops/", "cat": "core", "open": true, "desc": {"en": "Public functional operators", "zh": "对外函数式算子 API"}, "children": [{"type": "file", "name": "linear.py", "path": "src/invariant_kernel/ops/linear.py", "cat": "core", "badge": {"en": "API", "zh": "入口"}, "added": 11, "deleted": 6, "desc": {"en": "#13/#15: Relax tp_row_parallel_linear device guard to allow SM90 or SM100 CUDA tensors and update docstring", "zh": "#13/#15：将 tp_row_parallel_linear 的设备校验放宽到 SM90 或 SM100 CUDA 张量并更新文档说明"}, "diff": "@@ -2,5 +2,5 @@\n # SPDX-License-Identifier: MIT\n \n-\"\"\"Public SM100 0-ULP batch-invariant BF16, TP row-parallel, and FP8 W8A8 linear operators.\"\"\"\n+\"\"\"Public invariant BF16, TP row-parallel, and FP8 W8A8 linear operators.\"\"\"\n \n from __future__ import annotations\n@@ -10,4 +10,5 @@ from typing import TYPE_CHECKING, Any\n import torch\n \n+from invariant_kernel.kernels.common.arch import is_sm90, is_sm100\n from invariant_kernel.kernels.common.fp8.linear import (\n     sm100_fp8_linear_autograd,\n@@ -260,13 +261,14 @@ def tp_row_parallel_linear(\n     chunk_rows: int | None = None,\n ) -> torch.Tensor:\n-    \"\"\"Topology-invariant SM100 row-parallel BF16 linear over a fixed binary reduction tree.\n+    \"\"\"Topology-invariant row-parallel BF16 linear over a fixed binary reduction tree.\n \n     Decomposes the global ``K`` reduction into ``num_leaves`` fixed BF16 leaves reduced in a\n-    canonical binary tree over PyTorch ``SymmetricMemory`` NVLink P2P (with NCCL fallback),\n-    guaranteeing ``0-ULP`` forward parity across ``TP=1 == TP=2 == TP=4 == TP=8``. Backward\n+    canonical binary tree. SM100 supports TP=1/2/4/8 via NVLink P2P with NCCL fallback.\n+    SM90 supports TP=1/2/4/8 via Triton and NCCL. Forward parity is within an architecture\n+    at fixed leaf count, with equal contiguous K partitions in rank order. Backward\n     computes local dgrad/wgrad with zero collective communication.\n \n     Args:\n-        x_local: Local activation shard ``[..., K_local]`` in ``torch.bfloat16`` on SM100.\n+        x_local: Local activation shard ``[..., K_local]`` in ``torch.bfloat16`` on SM90 or SM100.\n         weight_local: Local weight shard ``[N, K_local]`` in ``torch.bfloat16`` or ``float32``.\n         group: Optional distributed tensor-parallel ``ProcessGroup`` (``None`` for ``TP=1``).\n@@ -278,5 +280,8 @@ def tp_row_parallel_linear(\n         All-reduced output tensor ``[..., N]`` in ``torch.bfloat16``. Autograd is supported.\n     \"\"\"\n-    _require_sm100_cuda(x_local, \"tp_row_parallel_linear\")\n+    if not isinstance(x_local, torch.Tensor):\n+        raise TypeError(f\"tp_row_parallel_linear expected torch.Tensor, got {type(x_local).__name__}\")\n+    if not x_local.is_cuda or not (is_sm100(x_local.device) or is_sm90(x_local.device)):\n+        raise RuntimeError(\"tp_row_parallel_linear requires SM90 or SM100 CUDA tensors\")\n     if x_local.ndim < 2 or x_local.dtype is not torch.bfloat16:\n         raise ValueError("}]}, {"type": "dir", "name": "nn/", "cat": "core", "open": true, "desc": {"en": "PyTorch nn.Module wrappers", "zh": "PyTorch 模块封装"}, "children": [{"type": "file", "name": "modules.py", "path": "src/invariant_kernel/nn/modules.py", "cat": "core", "badge": "", "added": 3, "deleted": 3, "desc": {"en": "#13/#15: Update InvariantTPRowParallelLinear docstring to note SM90 TP1/2/4/8 NCCL support (no code change)", "zh": "#13/#15：仅更新 InvariantTPRowParallelLinear 类说明补充 SM90 TP1/2/4/8 NCCL 支持（无逻辑改动）"}, "diff": "@@ -178,9 +178,9 @@ class InvariantLinear(nn.Module):\n \n class InvariantTPRowParallelLinear(nn.Module):\n-    \"\"\"Topology-invariant SM100 `0-ULP` row-parallel BF16 linear (`TP=1 == TP=2 == TP=4 == TP=8`).\n+    \"\"\"Topology-invariant BF16 linear within SM90 or SM100 (TP=1/2/4/8).\n \n     Stores the local shard ``self.weight [out_features, in_features_local]`` and reduces across\n-    ``group`` via a fixed ``num_leaves``-leaf BF16 binary tree (`SymmetricMemory` NVLink P2P\n-    with NCCL fallback).\n+    ``group`` via a fixed ``num_leaves``-leaf BF16 binary tree (NCCL gather on SM90,\n+    ``SymmetricMemory`` NVLink P2P with NCCL fallback on SM100).\n     \"\"\"\n "}]}]}]}, {"type": "dir", "name": "tests/", "cat": "test", "open": true, "desc": {"en": "Test suite & skip registry", "zh": "测试套件与跳过清单"}, "children": [{"type": "dir", "name": "kernels/", "cat": "test", "open": true, "desc": {"en": "Kernel parity tests", "zh": "算子 0-ULP 校验测试"}, "children": [{"type": "file", "name": "test_tp_tree_0ulp.py", "path": "tests/kernels/test_tp_tree_0ulp.py", "cat": "test", "badge": {"en": "Test", "zh": "单测"}, "added": 213, "deleted": 0, "desc": {"en": "#13/#15/#16: Add CPU dispatch/sharded-tree unit tests and SM90 multi-GPU NCCL 0-ULP, residual, autograd, and CUDA Graph replay tests", "zh": "#13/#15/#16：新增 CPU 分发与分片树单测，以及 SM90 多卡 NCCL 0-ULP、residual、反向与 CUDA Graph 重放测试"}, "diff": "@@ -287,4 +287,217 @@ def _make_full_inputs(\n \n \n+@pytest.mark.parametrize(\"sm100\", [False, True])\n+def test_tp_tree_local_dispatch_cpu(monkeypatch: pytest.MonkeyPatch, sm100: bool) -> None:\n+    calls = []\n+\n+    def gemm(x, w, output, **kwargs):\n+        calls.append(\"spec\" in kwargs)\n+        output.copy_(x.float() @ w.float().T)\n+\n+    def reduce(leaves, output):\n+        while len(leaves) > 1:\n+            leaves = (leaves[::2].float() + leaves[1::2].float()).bfloat16()\n+        output.copy_(leaves[0])\n+\n+    monkeypatch.setattr(tp_tree, \"is_sm100\", lambda device: sm100)\n+    monkeypatch.setattr(tp_tree, \"_fixed_matmul\", gemm)\n+    monkeypatch.setattr(tp_tree, \"run_sm100_spec_into\", gemm)\n+    monkeypatch.setattr(tp_tree, \"_launch_tree_reduce\", reduce)\n+    monkeypatch.setattr(tp_tree, \"_get_local_leaf_scratch\", lambda d, n: torch.empty(n, dtype=torch.bfloat16))\n+    monkeypatch.setattr(tp_tree, \"compute_local_leaf_chunk_rows\", lambda *args: 2)\n+    x = torch.zeros(3, 64, dtype=torch.bfloat16)\n+    x[:, ::16] = torch.tensor([256, 1, -256, 0], dtype=x.dtype)\n+    x[:, 49] = torch.arange(3, dtype=x.dtype)\n+    w = torch.ones(8, 64, dtype=x.dtype)\n+    for leaves in (1, 4):\n+        out = torch.empty(3, 8, dtype=x.dtype)\n+        tp_tree._run_local_forward_unchecked(\n+            x, w, out, m=3, n=8, leaves_per_rank=leaves, k_leaf=64 // leaves,\n+            dg_loader=lambda: pytest.fail(\"unexpected DeepGEMM load\"),\n+        )\n+        # Each subtree rounds before the last add, unlike a single FP32 reduction.\n+        expected = [1, 2, 3] if leaves == 1 else [0, 1, 2]\n+        assert_zero_ulp(out, torch.tensor(expected, dtype=x.dtype)[:, None].expand_as(out))\n+    assert calls == [sm100] * 9\n+\n+\n+@pytest.mark.parametrize(\n+    \"rows,k_leaf,paired\",\n+    [(1, 768, True), (16, 64, True), (17, 768, True), (32, 64, True), (33, 64, False), (1, 80, False)],\n+)\n+def test_sm90_two_leaf_dispatch_cpu(monkeypatch, rows, k_leaf, paired):\n+    launches = []\n@@ ... (174 more lines omitted) @@"}]}, {"type": "file", "name": "expected_skips.txt", "path": "tests/expected_skips.txt", "cat": "test", "badge": "", "added": 3, "deleted": 0, "desc": {"en": "#13/#15: Register 2/4/8 SM90 GPU NCCL skip reasons in alphabetical order for non-Hopper CI runners", "zh": "#13/#15：按字典序登记 2/4/8 卡 SM90 NCCL 跳过理由，适配非 Hopper 环境 CI"}, "diff": "@@ -108,4 +108,7 @@ tests/kernels/test_sm100_selected_aux.py\tSM100 CUDA required\n tests/kernels/test_sm100_selected_stride_contract.py\tSM100 CUDA required\n tests/kernels/test_sm100_swiglu_moe.py\tSM100 and QuACK required\n+tests/kernels/test_tp_tree_0ulp.py\t2 SM90 GPUs and NCCL required\n+tests/kernels/test_tp_tree_0ulp.py\t4 SM90 GPUs and NCCL required\n+tests/kernels/test_tp_tree_0ulp.py\t8 SM90 GPUs and NCCL required\n tests/kernels/test_tp_tree_0ulp.py\tSM100 CUDA required\n tests/trainer/test_bench_veomni_train_standalone.py\tcould not import 'pyarrow.parquet': No module named 'pyarrow'"}]}, {"type": "dir", "name": "docs/", "cat": "doc", "open": true, "desc": {"en": "Public documentation", "zh": "公开文档"}, "children": [{"type": "dir", "name": "benchmarks/", "cat": "doc", "open": false, "desc": {"en": "Performance reports", "zh": "性能基准记录"}, "children": [{"type": "file", "name": "README.md", "path": "docs/benchmarks/README.md", "cat": "doc", "badge": "", "added": 11, "deleted": 0, "desc": {"en": "#16: Record paired SM90 TP4 operator benchmark (M=17 eager -37%, CUDA Graph -10% vs gather baseline)", "zh": "#16：记录 SM90 TP4 成对算子基准数据（M=17 eager 降 ~37%、CUDA Graph 降 ~10%）"}, "diff": "@@ -101,4 +101,15 @@ Historical cross-model baselines remain preserved inside each per-model file (`p\n ---\n \n+### Standalone Hopper BF16 TP linear\n+\n+On one SM90 node with PyTorch 2.13.0+cu130 and Triton 3.7.1, two disjoint TP4\n+groups compared the [optimized path](../optimizations/linear_and_gr.md#sm90-bf16-tp-linear)\n+with the previous fixed-tile gather path at global K=6144, N=5120 and eight leaves.\n+At M=17, median paired latency fell by 37.63% and 36.78% for the public forward\n+and by 9.72% and 9.99% for preallocated CUDA Graph replay. The benchmark alternated\n+ABBA and BAAB rounds, taking the slowest rank per slot (64 eager\n+rounds of 128 calls per slot, 32 graph rounds of 256). These operator measurements\n+exclude model integration and training throughput.\n+\n ## 2. Hardware, Runtime Stack & Cache Pins\n "}]}, {"type": "dir", "name": "implementation/", "cat": "doc", "open": false, "desc": {"en": "Implementation invariants", "zh": "实现常量与约束"}, "children": [{"type": "file", "name": "knobs.md", "path": "docs/implementation/knobs.md", "cat": "doc", "badge": "", "added": 1, "deleted": 0, "desc": {"en": "#16: Record frozen SM90 dispatch cutoffs (M≥512 tile, M≤32 fused pair, M≥1024 sharded tree)", "zh": "#16：登记 SM90 分发阈值常量（M≥512 大 tile、M≤32 双叶融合、M≥1024 分片树）"}, "diff": "@@ -56,4 +56,5 @@ training forward (`F`) are frozen in Python/model configuration rather than read\n | Boundary | Frozen constant / automatic rule | Owning module |\n | --- | --- | --- |\n+| SM90 BF16 TP linear | Use a 128×128×64 leaf tile for at least 512 rows when N is divisible by 128 and leaf K by 64. Fuse two local leaves for at most 32 rows when leaf K is divisible by 64. Shard the rank tree for TP4/8 at 1,024 or more rows with default chunking. | `kernels/common/linear/{fixed_matmul,tp_tree}.py` |\n | Gemma 4 global attention region | `R = 512` (`256` accepted only via explicit Python argument for tests/ablations) | `attention_config.py` |\n | Qwen3.5 global attention region | `QWEN35_ATTENTION_REGION = 512` (`256/512/1024/2048/4096` accepted only via explicit Python argument) | `kernels/qwen35/attention_config.py` |"}]}, {"type": "dir", "name": "optimizations/", "cat": "doc", "open": false, "desc": {"en": "Optimization catalog", "zh": "优化技术索引"}, "children": [{"type": "file", "name": "linear_and_gr.md", "path": "docs/optimizations/linear_and_gr.md", "cat": "doc", "badge": "", "added": 7, "deleted": 0, "desc": {"en": "#16: Summarize SM90 BF16 TP linear techniques, 16-vs-32 row cutoff ablation, and test evidence", "zh": "#16：记录 SM90 BF16 TP linear 优化机制、16 vs 32 行阈值消融与测试依据"}, "diff": "@@ -10,4 +10,11 @@ P2P AllReduce.\n ## Retained\n \n+### SM90 BF16 TP linear\n+\n+- **Technique** — Larger leaf tiles preserve the 64-wide K recurrence. For two local leaves at small M, one kernel rounds each accumulator to BF16 before adding the pair. For large TP4/8 calls, all-to-all routes disjoint output stripes to their owners. Each owner reduces in rank order before all-gather. NCCL only moves data.\n+- **Impact** — The two-leaf path removes two launches and both temporary leaf planes. See the [Hopper measurements](../benchmarks/README.md#standalone-hopper-bf16-tp-linear) and [dispatch rules](../implementation/knobs.md#frozen-arithmetic-constants-and-automatic-sizing).\n+- **Alternative** — A 16-row cutoff left the second tile on the separate-launch path. Extending it to 32 rows reduced paired eager latency by 37.7–39.9% at M=17 versus that cutoff.\n+- **Evidence** — [TP tree tests](../../tests/kernels/test_tp_tree_0ulp.py) cover dispatch boundaries, rank order, rounding, strided inputs and graph replay.\n+\n ### Shared SM100 BF16 Linear Core (`Sm100LinearDispatcher`), `N=1` CuTe GEMV & Model Calibration\n - **Technique & Mechanism** — Consolidated SM100 BF16 linear dispatch onto `Sm100LinearDispatcher` in [`common/linear/sm100_core.py`](../../src/invariant_kernel/kernels/common/linear/sm100_core.py) and acyclic [`common/linear/fixed_matmul.py`](../../src/invariant_kernel/kernels/common/linear/fixed_matmul.py) (calibrated QuACK vs DeepGEMM vs Lean cutoffs across Gemma 4, Qwen3.5, and Qwen3.8). Added AOT TVM-FFI SM100 CuTe `_N1Sm100Gemv` (`bm=8` `ldmatrix.x2`, sequential `K=16` `mma.sync.m16n8k16`, L1-cached `W`, `cp.async.cg.L2::256B` `X`, PDL, `Int64` to `327680+`) in [`qwen35/linear.py`](../../src/invariant_kernel/kernels/qwen35/linear.py); added native `tcgen05` Lean `N=1, K=2560` (`mD` div=1, `QWEN38_N1_SM100_DISPATCH`), 1-wave `xLast_wFirst` decode-128 / exact `N=48,160` / `tile_k=32` (`2560x160`), and `QWEN38_MOE_SHARED_SM100_DISPATCH` in [`qwen38/linear_sm100.py`](../../src/invariant_kernel/kernels/qwen38/linear_sm100.py) / [`qwen38/moe_complete.py`](../../src/invariant_kernel/kernels/qwen38/moe_complete.py); and split Gemma 4 `M=512/1024/1025+` and `2048/4096` buckets in [`gemma4/linear_sm100.py`](../../src/invariant_kernel/kernels/gemma4/linear_sm100.py) (plus fixed `ple_value_proj`/`tp4_lm_head`/`n248320k2560` benchmark wiring in `tools/kernel_benchmark/qwen38_linear.py`)."}, {"type": "file", "name": "README.md", "path": "docs/optimizations/README.md", "cat": "doc", "badge": "", "added": 2, "deleted": 0, "desc": {"en": "#16: Add lookup link to the new SM90 BF16 TP linear optimization section", "zh": "#16：在优化总索引中补一条指向 SM90 BF16 TP linear 小节的导航链接"}, "diff": "@@ -33,4 +33,6 @@ operational notes.\n ## Model-to-Domain Lookup\n \n+For standalone Hopper BF16 TP linear, see [SM90 leaf scheduling and rank reduction](linear_and_gr.md#sm90-bf16-tp-linear).\n+\n - **Gemma 4 (`26B-A4B`)**: Global FA4 `D=512` & SWA `D=256` ([`attention.md`](attention.md)); router projection/backward, Tag7 top-k routing & `bm=16` MoE ([`moe_and_ep.md`](moe_and_ep.md)); SM100 linear & `M=128/256` decode GEMM ([`linear_and_gr.md`](linear_and_gr.md)); wide `H=2816` CuTe RMSNorm bwd, frozen vision RMS, direct/long-row RoPE, gated-GELU & B001 head ([`norms_rope_head.md`](norms_rope_head.md)); CuTe AOT dummy-tensor cache, zero-Triton decode metadata, `512K` & seq-packing ([`runtime_and_system.md`](runtime_and_system.md)).\n - **Qwen3.5 (`35B-A3B`)**: Global FA4 `D=256` virtual split, `SingleTileLPTScheduler` & dual-correction ([`attention.md`](attention.md)); GDN prefill/decode/resync/CuTe bwd & `causal_conv1d` ([`gdn.md`](gdn.md)); Small-M CuTe SwiGLU MoE, `quack_cutoff`, `_PREGATHER_Q35_MAX_OUT_BYTES` & FP8 W8A8 zero-recompute MoE backward ([`moe_and_ep.md`](moe_and_ep.md)); `N=1` CuTe GEMV & SM100 linear schedules ([`linear_and_gr.md`](linear_and_gr.md)); fused-add-RMSNorm, scalar gate+mul, training glue fusions & tempered/untempered BF16 LM head ([`norms_rope_head.md`](norms_rope_head.md)); mixed-step `native_gdn` glue, E2E prefill-vs-decode crossover, single-copy vLLM FP8 weight buffers & Score Centering ([`runtime_and_system.md`](runtime_and_system.md))."}]}, {"type": "file", "name": "limitations.md", "path": "docs/limitations.md", "cat": "doc", "badge": "", "added": 11, "deleted": 0, "desc": {"en": "#13/#15/#16: Document standalone Hopper BF16 TP linear scope, leaf rules, graph capture requirement, and NCCL all-to-all requirement", "zh": "#13/#15/#16：说明独立 Hopper BF16 TP linear 支持边界、叶子约束、图捕获前置与 NCCL all-to-all 依赖"}, "diff": "@@ -9,4 +9,15 @@ one the HuggingFace/VeRL training forward computes. Backward produces\n mathematically correct gradients, not bitwise-reproducible ones.\n \n+## Standalone BF16 TP linear on Hopper\n+\n+On SM90, `ops.tp_row_parallel_linear` and `nn.InvariantTPRowParallelLinear` support\n+TP=1/2/4/8 with fixed-tile Triton GEMMs and bounded NCCL collectives for TP > 1.\n+With default chunking, TP4/8 at 1,024 or more rows also require NCCL all-to-all.\n+Keep `num_leaves` fixed across comparisons. TP=4 requires 4 or 8 leaves and\n+TP=8 requires 8 leaves. Use equal, contiguous K partitions\n+in rank order and the matching NCCL group. Compare within one architecture and\n+software stack. Graph capture requires the low-level forward with preallocated\n+output. This scope excludes full model integration, FP8 and SM90-to-SM100 parity.\n+\n ## Tested configurations\n "}]}]}}};
+const TREE = REPORT.tree || null;
+const CAT_COLOR = TREE ? Object.fromEntries(TREE.categories.map(c => [c.id, c.hex])) : {};
+const UI = {
+  en: {
+    all: "All",
+    search: "Search files or notes…",
+    expand: "Expand all",
+    collapse: "Collapse",
+    diffTip: "Click to toggle compact diff",
+    defaultTreeFoot: "Click any folder or file to expand",
+    zeroBadge: "0 diff",
+    empty: q => `No files matching "${q}"`,
+    filesUnit: n => `${n} file${n === 1 ? "" : "s"}`,
+    allReports: "All reports",
+    generatedWith: "Generated with",
+    tocTitle: "Contents",
+    overview: "Overview",
+  },
+  zh: {
+    all: "全部",
+    search: "搜索文件或说明…",
+    expand: "全部展开",
+    collapse: "收起",
+    diffTip: "点击展开 / 收起精简 Diff",
+    defaultTreeFoot: "点击目录展开 · 点击文件查看精简 Diff",
+    zeroBadge: "0 改",
+    empty: q => `没有匹配「${q}」的文件`,
+    filesUnit: n => `${n} 文件`,
+    allReports: "全部报告",
+    generatedWith: "由以下工具生成：",
+    tocTitle: "目录",
+    overview: "概览",
+  },
+};
+
+let curLang = REPORT.default_lang === "zh" ? "zh" : "en";
+let curFilter = "all";
+let curQuery = "";
+
+function t(v) {
+  if (v && typeof v === "object") return String(v[curLang] ?? v.en ?? v.zh ?? "");
+  return String(v || "");
+}
+function allText(v) {
+  if (v && typeof v === "object") return Object.values(v).join(" ");
+  return String(v || "");
+}
+function esc(s) {
+  return String(s || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+function richText(s) {
+  // Safe inline backtick code spans + links inside escaped text.
+  const escaped = esc(s);
+  return escaped.replace(/`([^`]+)`/g, "<code>$1</code>");
+}
+
+function matchNode(node, filter, q) {
+  if (node.type === "note") return filter === "all" && !q;
+  if (node.type === "file") {
+    if (filter !== "all" && node.cat !== filter) return false;
+    if (!q) return true;
+    const hay = `${node.path || node.name} ${allText(node.desc)} ${allText(node.badge)}`.toLowerCase();
+    return hay.includes(q);
+  }
+  return node.children.some(c => matchNode(c, filter, q));
+}
+function statsOf(node, filter, q) {
+  if (node.type === "note") return { n: 0, a: 0, d: 0 };
+  if (node.type === "file") {
+    if (!matchNode(node, filter, q)) return { n: 0, a: 0, d: 0 };
+    return { n: 1, a: Number(node.added || 0), d: Number(node.deleted || 0) };
+  }
+  return node.children.reduce((acc, c) => {
+    const s = statsOf(c, filter, q);
+    return { n: acc.n + s.n, a: acc.a + s.a, d: acc.d + s.d };
+  }, { n: 0, a: 0, d: 0 });
+}
+function churnHtml(a, d) {
+  if (!a && !d) return "";
+  const parts = [];
+  if (a) parts.push(`<span class="ch-a">+${a}</span>`);
+  if (d) parts.push(`<span class="ch-d">-${d}</span>`);
+  return `<span class="churn">${parts.join("")}</span>`;
+}
+function renderDiffLines(diffText) {
+  return diffText.split("\n").map(line => {
+    const cls = line.startsWith("+") && !line.startsWith("+++") ? "dl-add"
+      : line.startsWith("-") && !line.startsWith("---") ? "dl-del"
+      : line.startsWith("@@") ? "dl-hunk" : "";
+    return `<div class="dl ${cls}">${esc(line)}</div>`;
+  }).join("");
+}
+
+function renderHero() {
+  const ui = UI[curLang];
+  const metaParts = [];
+  if (REPORT.pr_url && REPORT.pr_label) {
+    metaParts.push(`<a class="pr-pill" href="${esc(REPORT.pr_url)}" target="_blank" rel="noopener">${esc(t(REPORT.pr_label))} ↗</a>`);
+  } else if (REPORT.pr_label) {
+    metaParts.push(`<span class="pr-pill">${esc(t(REPORT.pr_label))}</span>`);
+  }
+  if (REPORT.repo) metaParts.push(`<span>${esc(REPORT.repo)}</span>`);
+  if (REPORT.branch) metaParts.push(`<code>${esc(REPORT.branch)}</code>`);
+  if (REPORT.date) metaParts.push(`<span>${esc(REPORT.date)}</span>`);
+  document.getElementById("repo-meta").innerHTML = metaParts.join("");
+
+  const pills = [];
+  if (TREE) {
+    const st = statsOf(TREE.root, "all", "");
+    pills.push(`<span class="stat-pill">${esc(ui.filesUnit(st.n))}</span>`);
+    pills.push(`<span class="stat-pill"><span class="ch-a">+${st.a}</span><span class="ch-d">-${st.d}</span></span>`);
+  }
+  if (REPORT.badge) {
+    pills.push(`<span class="status-pill st-${esc(REPORT.badge_style || "info")}">${esc(t(REPORT.badge))}</span>`);
+  }
+  document.getElementById("stat-pills").innerHTML = pills.join("");
+
+  document.getElementById("hero-title").textContent = t(REPORT.title);
+  const subEl = document.getElementById("hero-sub");
+  const subTxt = t(REPORT.subtitle);
+  if (subTxt) {
+    subEl.style.display = "block";
+    subEl.innerHTML = richText(subTxt);
+  } else {
+    subEl.style.display = "none";
+  }
+
+  const seg = document.getElementById("lang-seg");
+  if (!REPORT.bilingual) {
+    seg.style.display = "none";
+  } else {
+    seg.style.display = "inline-flex";
+    seg.querySelectorAll("button").forEach(b => {
+      b.classList.toggle("on", b.dataset.lang === curLang);
+      b.onclick = () => { if (curLang !== b.dataset.lang) { curLang = b.dataset.lang; renderAll(); } };
+    });
+  }
+}
+
+function renderThesis() {
+  const el = document.getElementById("thesis-box");
+  const th = REPORT.thesis;
+  if (!th) { el.style.display = "none"; return; }
+  el.style.display = "flex";
+  const parts = [];
+  if (th.lead) parts.push(`<div class="ho-row" style="color:var(--text);font-weight:500">${richText(t(th.lead))}</div>`);
+  (th.points || []).forEach(p => {
+    const bs = p.bullets || [];
+    const body = bs.length
+      ? `<ul class="ho-list">${bs.map(b => `<li>${richText(t(b))}</li>`).join("")}</ul>`
+      : `<span>${richText(t(p.text))}</span>`;
+    parts.push(`<div class="ho-row"><span class="tp-tag ${esc(p.color || "")}">${esc(t(p.tag))}</span><div class="ho-body">${body}</div></div>`);
+  });
+  const vs = th.verify_strip || [];
+  if (vs.length) {
+    const lbl = t(th.verify_label) || (curLang === "zh" ? "验证" : "Verified");
+    const chips = vs.map(v =>
+      `<span class="vs-chip ${esc(v.style || "")}">${esc(t(v.label))}</span>`
+    ).join("");
+    parts.push(`<div class="verify-strip"><span class="vs-label">${esc(lbl)}</span>${chips}</div>`);
+  }
+  el.innerHTML = parts.join("");
+}
+
+function renderSummary() {
+  const el = document.getElementById("summary-grid");
+  const cards = REPORT.summary_cards || [];
+  if (!cards.length) { el.style.display = "none"; return; }
+  el.style.display = "grid";
+  el.innerHTML = cards.map(c => {
+    const items = (c.items || []).map(it => `<li>${richText(t(it))}</li>`).join("");
+    return `
+      <div class="card">
+        <div class="card-hdr">
+          <i class="dot" style="background:${esc(c.hex)}"></i>
+          <span>${esc(t(c.title))}</span>
+        </div>
+        <ul>${items}</ul>
+      </div>`;
+  }).join("");
+}
+
+function renderSections() {
+  const host = document.getElementById("custom-sections");
+  const bottomSlot = document.getElementById("tree-bottom-slot");
+  const treeSec = document.getElementById("tree-section");
+  if (treeSec && bottomSlot && treeSec.parentNode !== bottomSlot) {
+    bottomSlot.appendChild(treeSec);
+  }
+  const secs = REPORT.sections || [];
+  if (!secs.length) { host.innerHTML = ""; return; }
+  host.innerHTML = secs.map((sec, idx) => {
+    if (sec.kind === "tree") {
+      return `<div id="tree-inline-slot"></div>`;
+    }
+    let body = "";
+    if (sec.kind === "svg") {
+      const svgRaw = t(sec.svg);
+      const cap = t(sec.caption);
+      body = `<div class="svg-frame">${svgRaw}</div>${cap ? `<p class="svg-caption">${richText(cap)}</p>` : ""}`;
+    } else if (sec.kind === "table") {
+      const ths = (sec.headers || []).map(h => `<th>${esc(t(h))}</th>`).join("");
+      const trs = (sec.rows || []).map(row => {
+        const tds = row.map(cell => {
+          if (cell && typeof cell === "object" && cell.status) {
+            return `<td><span class="status-pill st-${esc(cell.style || "neutral")}">${esc(t(cell.status))}</span></td>`;
+          }
+          return `<td>${richText(t(cell))}</td>`;
+        }).join("");
+        return `<tr>${tds}</tr>`;
+      }).join("");
+      body = `<div class="tbl-wrap"><table class="rep-tbl"><thead><tr>${ths}</tr></thead><tbody>${trs}</tbody></table></div>`;
+    } else if (sec.kind === "bullets") {
+      const lis = (sec.items || []).map(it => `<li style="margin-bottom:6px">${richText(t(it))}</li>`).join("");
+      body = `<ul style="padding-left:18px;font-size:13px;color:var(--muted)">${lis}</ul>`;
+    }
+    const sub = t(sec.subtitle);
+    return `
+      <section class="section" id="sec-${idx}">
+        <div class="sec-hdr">
+          <span class="sec-title">${esc(t(sec.title))}</span>
+          ${sub ? `<span class="sec-sub">${esc(sub)}</span>` : ""}
+        </div>
+        <div class="sec-body">${body}</div>
+      </section>`;
+  }).join("");
+  const inlineSlot = document.getElementById("tree-inline-slot");
+  if (inlineSlot && treeSec) {
+    inlineSlot.appendChild(treeSec);
+  }
+}
+
+let tocObserver = null;
+function renderToc() {
+  const shell = document.getElementById("shell");
+  if (!REPORT.toc) {
+    shell.classList.remove("has-toc");
+    return;
+  }
+  shell.classList.add("has-toc");
+  const ui = UI[curLang];
+  document.getElementById("toc-hdr").textContent = ui.tocTitle;
+  const entries = [{ id: "overview", label: ui.overview }];
+  let treeInSections = false;
+  (REPORT.sections || []).forEach((sec, idx) => {
+    if (sec.kind === "tree") {
+      treeInSections = true;
+      if (TREE) entries.push({ id: "tree-section", label: t(sec.toc_label) || t(TREE.toc_label) || t(TREE.title) });
+    } else {
+      entries.push({ id: `sec-${idx}`, label: t(sec.toc_label) || t(sec.title) });
+    }
+  });
+  if (TREE && !treeInSections) {
+    entries.push({ id: "tree-section", label: t(TREE.toc_label) || t(TREE.title) });
+  }
+  const listEl = document.getElementById("toc-list");
+  listEl.innerHTML = entries
+    .map((e, i) => `<a class="toc-link${i === 0 ? " on" : ""}" href="#${esc(e.id)}" data-toc="${esc(e.id)}">${esc(e.label)}</a>`)
+    .join("");
+  if (tocObserver) { tocObserver.disconnect(); tocObserver = null; }
+  if ("IntersectionObserver" in window) {
+    const links = new Map(Array.from(listEl.querySelectorAll(".toc-link")).map(a => [a.dataset.toc, a]));
+    const setActive = id => {
+      links.forEach((a, k) => a.classList.toggle("on", k === id));
+    };
+    tocObserver = new IntersectionObserver(obs => {
+      const vis = obs.filter(o => o.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+      if (vis.length) setActive(vis[0].target.id);
+    }, { rootMargin: "-12% 0px -70% 0px", threshold: 0 });
+    entries.forEach(e => {
+      const el = document.getElementById(e.id);
+      if (el) tocObserver.observe(el);
+    });
+    links.forEach((a, k) => a.addEventListener("click", () => setActive(k)));
+  }
+}
+
+function renderFilters() {
+  const ui = UI[curLang];
+  const total = statsOf(TREE.root, "all", "").n;
+  const btns = [`<button class="btn ${curFilter === "all" ? "on" : ""}" data-f="all" type="button">${esc(ui.all)} ${total}</button>`];
+  TREE.categories.forEach(c => {
+    const n = statsOf(TREE.root, c.id, "").n;
+    if (!n) return;
+    btns.push(`<button class="btn ${curFilter === c.id ? "on" : ""}" data-f="${esc(c.id)}" type="button"><i class="dot" style="background:${esc(c.hex)}"></i>${esc(t(c.label))} ${n}</button>`);
+  });
+  document.getElementById("filters").innerHTML = btns.join("");
+  document.querySelectorAll("#filters .btn").forEach(b => b.onclick = () => { curFilter = b.dataset.f; renderTree(); });
+}
+
+function renderNode(node, depth = 0) {
+  const ui = UI[curLang];
+  if (node.type === "note") {
+    if (curFilter !== "all" || curQuery) return "";
+    return `<div class="file-row muted-row"><div class="name-col" style="padding-left:${depth * 15}px"><span class="guide"></span><span class="fname">${esc(node.name)}</span><span class="badge">${esc(t(node.badge) || ui.zeroBadge)}</span></div><div class="desc-col">${esc(t(node.desc))}</div></div>`;
+  }
+  const st = statsOf(node, curFilter, curQuery);
+  if (st.n === 0) return "";
+  const pad = depth * 15;
+  const guide = depth > 0 ? `<span class="guide"></span>` : "";
+  const col = CAT_COLOR[node.cat] || "#5F5E5A";
+  if (node.type === "file") {
+    const bTxt = t(node.badge);
+    const bCls = (bTxt === "入口" || bTxt.toLowerCase() === "entry") ? "badge badge-entry" : "badge";
+    const badge = bTxt ? `<span class="${bCls}">${esc(bTxt)}</span>` : "";
+    const hasDiff = Boolean(node.diff);
+    const diffHtml = hasDiff ? `<div class="diff-box">${renderDiffLines(node.diff)}</div>` : "";
+    return `
+      <div class="file-wrap">
+        <div class="file-row ${hasDiff ? "has-diff" : ""}" ${hasDiff ? "data-file-diff" : ""} title="${hasDiff ? esc(ui.diffTip) : ""}">
+          <div class="name-col" style="padding-left:${pad}px">
+            ${guide}<i class="dot" style="background:${esc(col)}"></i>
+            <span class="fname file-name" title="${esc(node.path || node.name)}">${esc(node.name)}</span>
+            ${badge}${churnHtml(st.a, st.d)}
+          </div>
+          <div class="desc-col">${esc(t(node.desc))}</div>
+        </div>
+        ${diffHtml}
+      </div>`;
+  }
+  const isOpen = node.isRoot ? true : ((curFilter !== "all" || curQuery) ? true : !!node.open);
+  const kids = node.children.map(c => renderNode(c, depth + 1)).join("");
+  const dot = node.isRoot ? "" : `<i class="dot" style="background:${esc(col)}"></i>`;
+  return `
+    <div class="dir-wrap">
+      <div class="dir-row" data-dir>
+        <div class="name-col" style="padding-left:${pad}px">
+          ${guide}<span class="twisty ${isOpen ? "open" : ""}">▸</span>
+          ${dot}<span class="fname dir-name" title="${esc(node.name)}">${esc(node.name)}</span>
+          <span class="cnt">${st.n}</span>${churnHtml(st.a, st.d)}
+        </div>
+        <div class="desc-col dir-desc">${esc(t(node.desc))}</div>
+      </div>
+      <div class="children ${isOpen ? "" : "closed"}">${kids}</div>
+    </div>`;
+}
+
+function renderTree() {
+  const sec = document.getElementById("tree-section");
+  if (!TREE) { sec.style.display = "none"; return; }
+  sec.style.display = "block";
+  const ui = UI[curLang];
+  renderFilters();
+  document.getElementById("search").placeholder = ui.search;
+  document.getElementById("btn-expand").textContent = ui.expand;
+  document.getElementById("btn-collapse").textContent = ui.collapse;
+  document.getElementById("tree-title").textContent = t(TREE.title);
+  document.getElementById("tree-sub").textContent = t(TREE.subtitle);
+  document.getElementById("foot-note").textContent = t(TREE.footer_note) || ui.defaultTreeFoot;
+  document.getElementById("legend").innerHTML = TREE.categories
+    .filter(c => t(c.legend))
+    .map(c => `<span class="lg"><i class="dot" style="background:${esc(c.hex)}"></i>${esc(t(c.legend))}</span>`).join("");
+
+  const html = renderNode(TREE.root, 0);
+  document.getElementById("tree").innerHTML = html || `<div class="empty">${esc(ui.empty(curQuery))}</div>`;
+  document.querySelectorAll("[data-dir]").forEach(row => {
+    row.onclick = () => {
+      const ch = row.nextElementSibling;
+      const closed = ch.classList.toggle("closed");
+      row.querySelector(".twisty").classList.toggle("open", !closed);
+    };
+  });
+  document.querySelectorAll("[data-file-diff]").forEach(row => {
+    row.onclick = () => { row.nextElementSibling.classList.toggle("open"); };
+  });
+}
+
+function renderFooter() {
+  const ui = UI[curLang];
+  document.getElementById("foot-left").innerHTML =
+    `${esc(ui.generatedWith)} <a href="https://github.com/Zoey-Cheng/pr-report" target="_blank" rel="noopener">pr-report</a>`;
+  const rightLinks = [];
+  if (REPORT.index_href) {
+    rightLinks.push(`<a href="${esc(REPORT.index_href)}">${esc(ui.allReports)}</a>`);
+  }
+  if (REPORT.pr_url) {
+    rightLinks.push(`<a href="${esc(REPORT.pr_url)}" target="_blank" rel="noopener">GitHub PR ↗</a>`);
+  }
+  document.getElementById("foot-right").innerHTML = rightLinks.join(" · ");
+}
+
+function setAllOpen(open) {
+  if (!TREE) return;
+  (function walk(n, isRoot) {
+    if (n.type === "dir") { if (!isRoot) n.open = open; n.children.forEach(c => walk(c, false)); }
+  })(TREE.root, true);
+  curFilter = "all";
+  curQuery = "";
+  document.getElementById("search").value = "";
+  renderTree();
+}
+
+function renderAll() {
+  document.documentElement.lang = curLang === "zh" ? "zh-CN" : "en";
+  renderHero();
+  renderThesis();
+  renderSummary();
+  renderSections();
+  renderTree();
+  renderFooter();
+  renderToc();
+}
+
+document.getElementById("search").oninput = e => { curQuery = e.target.value.trim().toLowerCase(); renderTree(); };
+document.getElementById("btn-expand").onclick = () => setAllOpen(true);
+document.getElementById("btn-collapse").onclick = () => setAllOpen(false);
+renderAll();
+</script>
+</body>
+</html>
