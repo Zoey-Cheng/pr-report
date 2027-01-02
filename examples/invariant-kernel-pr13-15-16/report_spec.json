@@ -1,70 +1,60 @@
 {
   "default_lang": "zh",
-  "toc": true,
+  "toc": false,
   "repo": "bytedance/Invariant-kernel",
   "pr_label": { "en": "PR #13 · #15 · #16", "zh": "PR #13 · #15 · #16" },
   "pr_url": "https://github.com/bytedance/Invariant-kernel/pull/16",
   "branch": "yanniangu:perf/sm90-tp-linear",
   "date": "2027-01-01",
-  "badge": { "en": "0 P0 · 4 P1 Notes", "zh": "0 个 P0 · 4 项 P1 备注" },
-  "badge_style": "info",
+  "badge": { "en": "Merge #13→#15→#16", "zh": "建议按序先合" },
+  "badge_style": "pass",
   "index_href": "./index.html",
   "title": {
-    "en": "Review Report: Hopper (SM90) Standalone BF16 Row-Parallel Linear (#13 → #15 → #16)",
-    "zh": "审校报告：Hopper（SM90）独立 BF16 行并行 Linear 三连 PR（#13 → #15 → #16）"
+    "en": "Hopper (SM90) Standalone BF16 TP Linear (#13 → #15 → #16)",
+    "zh": "Hopper 独立 BF16 行并行 Linear 三连 PR（#13 → #15 → #16）"
   },
   "thesis": {
+    "lead": {
+      "en": "TL;DR: 0 models integrated — only 1 standalone BF16 TP row-parallel linear op on Hopper (TP1/2/4/8, NCCL). Safe to merge #13 → #15 → #16 first.",
+      "zh": "一句话总览：不接任何模型（0 个模型），只给 Hopper 补了 1 个独立 BF16 TP 行并行 Linear 算子（TP=1/2/4/8，走 NCCL）。无 P0，建议按 #13 → #15 → #16 先合。"
+    },
     "points": [
       {
-        "tag": { "en": "Scope", "zh": "背景定位" },
-        "color": "gray",
+        "tag": { "en": "Exact Scope", "zh": "支持范围" },
+        "color": "purple",
         "text": {
-          "en": "Community contributor @yanniangu enables standalone BF16 `tp_row_parallel_linear` on Hopper (SM90) in 3 stacked PRs (+392/-44 across 11 files) without touching SM100 P2P, FP8, or full model integrations.",
-          "zh": "社区贡献者 @yanniangu 通过 3 条链式 PR（共 11 文件，+392/-44）为 Hopper（SM90）补齐独立 BF16 `tp_row_parallel_linear`，不动 SM100 P2P、FP8 及整模型接入。"
+          "en": "Models: 0 (no vLLM/HF/RL) · Op: standalone `tp_row_parallel_linear` only · Parallel: TP1/2/4/8 only (no EP/CP/FSDP) · Dtype: BF16 only (no FP8).",
+          "zh": "模型：0 个（不接 vLLM/HF/RL）· 算子：仅独立 `tp_row_parallel_linear` · 并行：仅 TP1/2/4/8（无 EP/CP/FSDP）· 精度：仅 BF16（无 FP8）。"
         }
       },
       {
-        "tag": { "en": "1 · #13 → #15", "zh": "1 · 基础通路" },
-        "color": "purple",
-        "bullets": [
-          {
-            "en": "#13 routes SM90 leaves through fixed-tile Triton (`fixed_matmul.py` with in-place `output=`) and bounded NCCL gather for TP1/TP2; #15 lifts the TP>2 cap to enable TP4/TP8.",
-            "zh": "#13 让 SM90 叶子复用固定 tile Triton（`fixed_matmul.py` 新增原地 `output=`）+ 有界 NCCL gather 跑通 TP1/2；#15 解除 TP>2 限制解锁 TP4/8。"
-          }
-        ]
-      },
-      {
-        "tag": { "en": "2 · #16 Perf", "zh": "2 · 三项提速" },
+        "tag": { "en": "How (#13→#16)", "zh": "三步怎么做的" },
         "color": "blue",
-        "bullets": [
-          {
-            "en": "Fuses 2 local leaves at `M≤32` (`PAIR=True`, -37% eager / -10% graph at M=17), switches aligned `M≥512` to `128×128×64` tile, and adds sharded `all-to-all → tree → all-gather` for TP4/8 at `M≥1024` (2×–4.6× less NCCL volume).",
-            "zh": "`M≤32` 双叶融合单 launch（`PAIR=True`，M=17 eager 降 ~37%、graph 降 ~10%），对齐 `M≥512` 切 `128×128×64` 大 tile，`TP4/8 & M≥1024` 用分片 `all-to-all → 树归约 → all-gather` 压降 2×–4.6× 通信量。"
-          }
-        ]
+        "text": {
+          "en": "#13 enables TP1/2 (Triton fixed leaf + NCCL gather) → #15 unlocks TP4/8 → #16 adds 3 speedups (M≤32 fused 2-leaf, M≥512 big tile, M≥1024 sharded A2A tree).",
+          "zh": "#13 打通 TP1/2（固定 Triton 叶子 + NCCL gather）→ #15 解禁 TP4/8 → #16 做 3 项提速（小批双叶融合、大批大 tile、TP4/8 分片 A2A 树通信降 2–4.6×）。"
+        }
       },
       {
-        "tag": { "en": "3 · Verdict", "zh": "3 · 审校裁决" },
+        "tag": { "en": "Verdict & Next", "zh": "评判与后续" },
         "color": "amber",
         "text": {
-          "en": "Zero P0 blockers and zero SM100 regressions. Four P1 test/boundary gaps noted below (multi-chunk GPU coverage, `mma.sync↔wgmma` ISA jump at M=512, `dist.is_initialized()` guard, `nn` module test). Safe to merge #13→#15→#16 first and reconcile during full Hopper support.",
-          "zh": "无 P0 必拦缺陷、SM100 零回归；查出 4 项 P1 边界/测试缺口（实卡未跑到分片树多 chunk、`M=512` 跨 `mma.sync↔wgmma` ISA、`dist.is_initialized()` 漏检、`nn` 模块未实测）。可按 #13→#15→#16 先合，后续全量 Hopper 支持分支再统一收口。"
+          "en": "0 P0 blockers, 0 SM100 regressions. Keep the sharded A2A tree (`2–4.6×` less BW); reconcile 3 minor gaps (multi-chunk GPU test, M=512 ISA jump, `is_initialized`) in the full Hopper PR.",
+          "zh": "0 个 P0、SM100 零回归。建议先合并保留分片归约树；3 个小缺口（大 M 多块漏测、M=512 跨 ISA、`is_initialized`）在后续全量 Hopper PR 统一收口。"
         }
       }
     ],
-    "verify_label": { "en": "Review", "zh": "评审" },
+    "verify_label": { "en": "Audit", "zh": "结论" },
     "verify_strip": [
-      { "label": { "en": "P0 Blockers · 0", "zh": "P0 必拦 · 0" }, "style": "pass" },
-      { "label": { "en": "SM100 Regression · 0", "zh": "SM100 回归 · 0" }, "style": "pass" },
-      { "label": { "en": "P1 Gaps · 4", "zh": "P1 缺口 · 4" }, "style": "wip" },
-      { "label": { "en": "Mergeable w/ Notes", "zh": "附注可合" }, "style": "pass" }
+      { "label": { "en": "P0 · 0", "zh": "P0 必拦 · 0" }, "style": "pass" },
+      { "label": { "en": "SM100 · Safe", "zh": "SM100 · 零回归" }, "style": "pass" },
+      { "label": { "en": "P1 Gaps · 3", "zh": "待收口 · 3 项" }, "style": "wip" }
     ]
   },
   "sections": [
     {
       "kind": "svg",
-      "title": { "en": "1. Stacked PR Architecture & SM90 Execution Path", "zh": "1. 三条 PR 演进与 SM90 核心路径" },
-      "toc_label": { "en": "Architecture", "zh": "架构总览" },
+      "title": { "en": "1. Stacked Scope & Execution Path", "zh": "1. 三条 PR 递进与核心路径" },
       "svg_file": {
         "en": "scope_en.svg",
         "zh": "scope_zh.svg"
@@ -72,150 +62,85 @@
     },
     {
       "kind": "table",
-      "title": { "en": "2. Per-PR Breakdown (#13 → #15 → #16)", "zh": "2. 三条 PR 逐条拆解（#13 → #15 → #16）" },
-      "toc_label": { "en": "Per-PR Split", "zh": "逐条拆解" },
+      "title": { "en": "2. Per-PR Breakdown & Review Verdict", "zh": "2. 逐条拆解与评审结论" },
       "subtitle": {
-        "en": "Incremental changes built sequentially on main",
-        "zh": "基于 main 的逐层增量改动与各自评审结论"
+        "en": "What each PR adds, what we checked, and what to reconcile next",
+        "zh": "每条 PR 增量 + 最关键的 3 个后续收口项"
       },
       "headers": [
-        { "en": "PR", "zh": "PR" },
-        { "en": "Incremental Diff", "zh": "增量体量" },
-        { "en": "What It Does", "zh": "具体干了什么" },
-        { "en": "Verdict", "zh": "单条裁决" }
+        { "en": "Item", "zh": "条目" },
+        { "en": "Status", "zh": "结论" },
+        { "en": "Key Point", "zh": "核心内容" },
+        { "en": "Action", "zh": "怎么处理" }
       ],
       "rows": [
         [
-          { "en": "PR #13 · TP1/TP2", "zh": "PR #13 · TP1/TP2" },
-          { "en": "`+177 / -21` (7 files)", "zh": "`+177 / -21`（7 文件）" },
+          { "en": "PR #13 · TP1/2", "zh": "PR #13 · TP1/2" },
+          { "status": { "en": "APPROVE", "zh": "直接合" }, "style": "pass" },
           {
-            "en": "Adds `output=` to `_fixed_matmul`, routes SM90 leaves to Triton + stream-private scratch, skips SM100 `SymmSlotRing` to use NCCL gather, adds CPU dispatch tests & 2-GPU SM90 test.",
-            "zh": "`_fixed_matmul` 加原地 `output=`；SM90 叶子走 Triton + 流私有临时显存；跳过 SM100 `SymmSlotRing` 走有界 NCCL gather；补 CPU 与 2 卡 SM90 测试。"
+            "en": "`+177/-21` · Adds `output=` to `_fixed_matmul`, routes SM90 leaves to Triton + NCCL gather.",
+            "zh": "`+177/-21` · `_fixed_matmul` 加原地写入，SM90 叶子走 Triton + 有界 NCCL gather。"
           },
-          { "status": { "en": "APPROVE", "zh": "直接通过" }, "style": "pass" }
+          { "en": "Merge 1st.", "zh": "第 1 个合。" }
         ],
         [
-          { "en": "PR #15 · TP4/TP8", "zh": "PR #15 · TP4/TP8" },
-          { "en": "`+12 / -1` inc. (6 files)", "zh": "增量 `+12 / -1`（6 文件）" },
+          { "en": "PR #15 · TP4/8", "zh": "PR #15 · TP4/8" },
+          { "status": { "en": "APPROVE", "zh": "直接合" }, "style": "pass" },
           {
-            "en": "Drops `resolved_tp > 2` guard on SM90, generalizes `world_size` mismatch check for `group=None`, expands CPU/GPU NCCL tests to TP=2/4/8 × leaves=2/4/8 + residual.",
-            "zh": "移除 SM90 `tp > 2` 拦截，把 `group=None` 的进程组大小检查推广到 TP>1，单测扩展到 TP2/4/8 × leaves=2/4/8 并补 residual 校验。"
+            "en": "`+12/-1` inc. · Lifts `tp>2` cap, expands NCCL tests to TP2/4/8 + residual.",
+            "zh": "增量 `+12/-1` · 解禁 TP4/8，单测扩到 TP2/4/8 并补 residual。"
           },
-          { "status": { "en": "PASS · 1 P1", "zh": "可合 · 1 处小修" }, "style": "info" }
+          { "en": "Merge 2nd; add `is_initialized()` later.", "zh": "第 2 个合；后续补 `is_initialized()`。" }
         ],
         [
-          { "en": "PR #16 · Perf Opts", "zh": "PR #16 · 性能优化" },
-          { "en": "`+203 / -22` inc. (7 files)", "zh": "增量 `+203 / -22`（7 文件）" },
+          { "en": "PR #16 · 3 Opts", "zh": "PR #16 · 三项加速" },
+          { "status": { "en": "MERGE w/ NOTES", "zh": "附注合" }, "style": "wip" },
           {
-            "en": "Adds `PAIR=True` fused 2-leaf Triton kernel (`M≤32`), `128×128×64` tile (`M≥512`), `_sm90_sharded_tree` (`all_to_all → tree → all_gather` for TP4/8 `M≥1024`), plus CPU sharded-tree mock & docs.",
-            "zh": "新增 `M≤32` 双叶融合 `PAIR=True`、`M≥512` `128×128×64` 大 tile、`TP4/8 & M≥1024` 分片归约树 `_sm90_sharded_tree`，并补 CPU 分片测试与 5 篇文档。"
+            "en": "`+203/-22` inc. · `M≤32` fused 2-leaf (`-37%` eager), `M≥512` `128×128×64` tile, `M≥1024` sharded A2A tree (`2–4.6×` less BW).",
+            "zh": "增量 `+203/-22` · 小批双叶融合（eager `-37%`）、大批 `128×128×64`、TP4/8 分片树（通信降 `2–4.6×`）。"
           },
-          { "status": { "en": "MERGE w/ P1 NOTES", "zh": "附注可合" }, "style": "wip" }
+          { "en": "Merge 3rd; keep sharded tree.", "zh": "第 3 个合；保留分片树。" }
+        ],
+        [
+          { "en": "Gap 1 · Multi-chunk", "zh": "缺口 1 · 多块漏测" },
+          { "status": { "en": "P1 · Follow-up", "zh": "P1 · 后续补" }, "style": "wip" },
+          {
+            "en": "GPU sweep passes `chunk_rows=128` (bypasses sharded tree); `M=1025` fits in 1 stripe.",
+            "zh": "GPU 循环传 `chunk_rows=128` 绕过了分片树，`M=1025` 仅跑 1 块。"
+          },
+          { "en": "Add `M=2049/4097` + `nn` test in Hopper PR.", "zh": "在全量 Hopper PR 补 `M=2049/4097` 与 `nn` 实测。" }
+        ],
+        [
+          { "en": "Gap 2 · ISA Jump", "zh": "缺口 2 · 跨 ISA" },
+          { "status": { "en": "P1 · Rebase", "zh": "P1 · 合并收口" }, "style": "wip" },
+          {
+            "en": "`M=512` switches `mma.sync` (1w) ↔ `wgmma` (4w); tail chunks can mix ISAs.",
+            "zh": "`M=512` 切 `mma.sync` ↔ `wgmma`，超大分块尾行会混用两套指令。"
+          },
+          { "en": "Unify leaves on L3 WGMMA dispatcher.", "zh": "rebase 时叶子统一收口到 L3 WGMMA。" }
+        ],
+        [
+          { "en": "Gap 3 · Guard/CI", "zh": "缺口 3 · 护栏" },
+          { "status": { "en": "P2 · Polish", "zh": "P2 · 顺手修" }, "style": "info" },
+          {
+            "en": "`dist.get_world_size()` lacks `is_initialized()`; `not sm100` assumes SM90 only.",
+            "zh": "`get_world_size()` 缺初始化判空；多处 `not sm100` 暗含只有 SM90。"
+          },
+          { "en": "Replace with multi-arch dispatch on rebase.", "zh": "rebase 时统一换多架构判断。" }
         ]
-      ]
-    },
-    {
-      "kind": "table",
-      "title": { "en": "3. Isolated AI Code Review Findings", "zh": "3. 上下文隔离 AI 深度评审发现" },
-      "toc_label": { "en": "AI Review", "zh": "AI 评审结论" },
-      "subtitle": {
-        "en": "Independent audit of 0-ULP invariance, CUDA Graph safety, SM100 zero-regression, and test gaps",
-        "zh": "重点核查 0-ULP 数学等价、CUDA Graph 安全、SM100 零回归与实卡测试盲区"
-      },
-      "headers": [
-        { "en": "Severity", "zh": "级别" },
-        { "en": "Location", "zh": "位置" },
-        { "en": "Finding (Code-Verified)", "zh": "问题与代码依据" },
-        { "en": "Recommendation", "zh": "处理建议" }
-      ],
-      "rows": [
-        [
-          { "status": { "en": "P0 · None", "zh": "P0 · 无" }, "style": "pass" },
-          { "en": "Core kernels & ops", "zh": "核心算子与入口" },
-          {
-            "en": "`PAIR=True` matches canonical `bf16(L)+bf16(R)`; `_sm90_sharded_tree` preserves rank order & 20 MiB cap; SM90 allocations stay in capture pool; all SM100 paths remain gated by `is_sm100`.",
-            "zh": "`PAIR=True` 舍入边界与规范树一致；分片树保持 rank 顺序与 20 MiB 上限；SM90 临时显存留在图捕获池；SM100 路径全部零改动。"
-          },
-          { "en": "Safe to merge without blocking.", "zh": "无阻断项，可合。" }
-        ],
-        [
-          { "status": { "en": "P1 · Test Gap", "zh": "P1 · 漏测" }, "style": "wip" },
-          { "en": "`test_tp_tree_0ulp.py`", "zh": "`test_tp_tree_0ulp.py`" },
-          {
-            "en": "Real GPU tests never exercise multi-chunk `_sm90_sharded_tree`: the `for m` loop passes `chunk_rows=128` (bypassing it), while `M=1025, N=5120` fits in 1 stripe (`offset=0` only).",
-            "zh": "真机多卡测试从未跑过 `_sm90_sharded_tree` 多块循环：`for m` 传了 `chunk_rows=128` 直接绕过，而 `M=1025, N=5120` 单条带装得下（只跑 1 轮）。"
-          },
-          { "en": "Add `M=2049`/`4097` with `chunk_rows=None` on real SM90 GPUs.", "zh": "补 `M=2049/4097` 且 `chunk_rows=None` 的实卡校验。" }
-        ],
-        [
-          { "status": { "en": "P1 · ISA Risk", "zh": "P1 · ISA 边界" }, "style": "wip" },
-          { "en": "`fixed_matmul.py`", "zh": "`fixed_matmul.py`" },
-          {
-            "en": "`M=512` crosses Hopper `mma.sync` (`16×16×64`, 1 warp) ↔ `wgmma` (`128×128×64`, 4 warps). At `M=4097`, TP1 splits `[4096, 1]` across both ISAs while TP8 stays on `wgmma`; adversarial cancellation values are untested.",
-            "zh": "`M=512` 跨越了 Hopper `mma.sync`（1 warp）↔ `wgmma`（4 warps）指令集边界。`M=4097` 时 TP1 尾块会混用两套指令，缺极端消去值测试。"
-          },
-          { "en": "Unify SM90 leaves on a single WGMMA backend during full Hopper integration.", "zh": "后续全量 Hopper 接入时统一走同一 WGMMA 后端消除跨 ISA 风险。" }
-        ],
-        [
-          { "status": { "en": "P1 · Guard", "zh": "P1 · 异常防护" }, "style": "wip" },
-          { "en": "`tp_tree.py`", "zh": "`tp_tree.py`" },
-          {
-            "en": "`dist.get_world_size()` is called when `group is None` without checking `dist.is_initialized()`, throwing a raw PyTorch error instead of the clean `ValueError`.",
-            "zh": "`group is None` 分支直接调 `dist.get_world_size()` 未先判 `dist.is_initialized()`，未初始化分布式时会抛出原始 PyTorch 报错。"
-          },
-          { "en": "Add `not dist.is_initialized() or ...` guard.", "zh": "补 `not dist.is_initialized() or ...` 判断。" }
-        ],
-        [
-          { "status": { "en": "P1 · Coverage", "zh": "P1 · 覆盖缺口" }, "style": "wip" },
-          { "en": "`test_tp_tree_0ulp.py`", "zh": "`test_tp_tree_0ulp.py`" },
-          {
-            "en": "`nn.InvariantTPRowParallelLinear` (with bias/3D input), non-ones `grad_output`, `N%128!=0`, and `k_leaf%64!=0` are not covered on SM90 GPUs; eager multi-leaf scratch is re-allocated per call.",
-            "zh": "文档宣称支持的 `nn.InvariantTPRowParallelLinear`、非全 1 梯度、`N%128!=0` 与 `k_leaf%64!=0` 未在 SM90 实测；eager 模式多叶 scratch 未复用。"
-          },
-          { "en": "Close in follow-up Hopper PR; reuse `_get_local_leaf_scratch` (already graph-safe).", "zh": "后续 Hopper PR 一并补齐测试并复用已兼容图捕获的 `_get_local_leaf_scratch`。" }
-        ],
-        [
-          { "status": { "en": "P2 · Polish", "zh": "P2 · 细节优化" }, "style": "info" },
-          { "en": "`fixed_matmul` · `tp_tree`", "zh": "`fixed_matmul` · `tp_tree`" },
-          {
-            "en": "Cast `K` to `tl.int64` in right-half pointer math; guard `stripe <= 0` in `_sm90_sharded_tree`; replace `not sm100` checks with explicit multi-arch dispatch; merge 12 NCCL spawns per TP size.",
-            "zh": "右半片指针偏移补 `tl.int64`；分片树补 `stripe <= 0` 保护；用显式多架构分发替换 `not sm100`；合并 12 次重复 `mp.spawn` 缩短 CI。"
-          },
-          { "en": "Non-blocking; clean up during multi-arch rebase.", "zh": "不阻断合并，在多架构 rebase 时顺手收口。" }
-        ]
-      ]
-    },
-    {
-      "kind": "bullets",
-      "title": { "en": "4. Integration Plan With Upcoming Full Hopper Support", "zh": "4. 后续全量 Hopper 支持的融合建议" },
-      "toc_label": { "en": "Integration", "zh": "融合计划" },
-      "items": [
-        {
-          "en": "Keep & generalize `_sm90_sharded_tree`: the all-to-all → local canonical tree → all-gather pattern cuts NCCL traffic by 2× (TP4) to 4.6× (TP8) at 0-ULP and 20 MiB cap—worth keeping as the shared NCCL fallback for non-P2P/PCIe topologies.",
-          "zh": "保留并泛化 `_sm90_sharded_tree`：`all-to-all → 本卡规范树 → all-gather` 在 0-ULP 与 20 MiB 上限下把 NCCL 通信量压降 2×（TP4）到 4.6×（TP8），非常值得保留作无 P2P/PCIe 场景的通用 NCCL 回退。"
-        },
-        {
-          "en": "Unify leaf GEMMs under multi-arch dispatch: on rebase, route SM90 `tp_tree` leaves through the unified L3 Hopper BF16/K-tree WGMMA dispatcher instead of `fixed_matmul.py` special flags, avoiding cross-ISA (`mma.sync` vs `wgmma`) splits and extending fused K-tree beyond `M≤32, 2 leaves`.",
-          "zh": "叶子算子统一收口至多架构分发层：rebase 时将 SM90 `tp_tree` 叶子切到统一 L3 WGMMA / K-tree 分发，避免 `fixed_matmul.py` 跨 ISA 分叉，并把融合多叶从 `M≤32、2 叶` 推广到更广形状。"
-        },
-        {
-          "en": "Merge order: merge sequentially `#13 → #15 → #16` (each PR targets `main` and builds on the prior one), then rebase the full multi-arch Hopper PR on top of `main`.",
-          "zh": "合并顺序：按 `#13 → #15 → #16` 依次合入 `main`（后者含前者提交），随后将全量 Hopper 支持分支 rebase 到新 `main` 上。"
-        }
       ]
     }
   ],
   "tree": {
     "root_name": "Invariant-kernel/",
-    "root_desc": { "en": "Repo root (origin/main...PR #16)", "zh": "仓库根目录（相对 origin/main 的 #13+#15+#16 总变更）" },
+    "root_desc": { "en": "Total diff (#13+#15+#16 vs main)", "zh": "#13+#15+#16 相对 main 总改动" },
     "title": {
-      "en": "5. Changed Files (11 files · +392/-44)",
-      "zh": "5. 改动目录树（11 文件 · +392/-44）"
+      "en": "3. Changed Files (11 files · +392/-44)",
+      "zh": "3. 改动目录树（11 文件 · +392/-44）"
     },
-    "toc_label": { "en": "Diff Tree", "zh": "改动目录树" },
     "subtitle": {
-      "en": "Click any file to view compact unified diff",
-      "zh": "点任意文件展开精简 Diff"
+      "en": "Click any file to expand diff",
+      "zh": "点文件看精简 Diff"
     },
     "footer_note": {
       "en": "Blue +added · Coral -removed",
@@ -246,8 +171,8 @@
         "name": "sm100_core · dist_p2p · fp8/ · uv.lock",
         "badge": { "en": "0 diff", "zh": "不动" },
         "desc": {
-          "en": "SM100 P2P/GEMM kernels, FP8 stack, model integrations, and lockfile remain untouched",
-          "zh": "SM100 P2P 与 GEMM 核心、FP8、整模型集成及依赖锁均未改动"
+          "en": "SM100 kernels, FP8, model integrations, and lockfile untouched",
+          "zh": "SM100 核心、FP8、模型集成与依赖锁均不动"
         }
       }
     ],
@@ -264,19 +189,19 @@
       "docs/"
     ],
     "dir_descs": {
-      "src/": { "en": "Package source", "zh": "核心源码" },
-      "src/invariant_kernel/": { "en": "Main Python package", "zh": "主 Python 包" },
-      "src/invariant_kernel/kernels/": { "en": "GPU kernels", "zh": "GPU 算子内核" },
-      "src/invariant_kernel/kernels/common/": { "en": "Shared multi-model kernels", "zh": "跨模型公共算子" },
-      "src/invariant_kernel/kernels/common/linear/": { "en": "Fixed-tile & TP linear kernels", "zh": "固定 tile 与 TP 线性算子" },
-      "src/invariant_kernel/ops/": { "en": "Public functional operators", "zh": "对外函数式算子 API" },
-      "src/invariant_kernel/nn/": { "en": "PyTorch nn.Module wrappers", "zh": "PyTorch 模块封装" },
-      "tests/": { "en": "Test suite & skip registry", "zh": "测试套件与跳过清单" },
-      "tests/kernels/": { "en": "Kernel parity tests", "zh": "算子 0-ULP 校验测试" },
-      "docs/": { "en": "Public documentation", "zh": "公开文档" },
-      "docs/benchmarks/": { "en": "Performance reports", "zh": "性能基准记录" },
-      "docs/implementation/": { "en": "Implementation invariants", "zh": "实现常量与约束" },
-      "docs/optimizations/": { "en": "Optimization catalog", "zh": "优化技术索引" }
+      "src/": { "en": "Source", "zh": "源码" },
+      "src/invariant_kernel/": { "en": "Package", "zh": "主包" },
+      "src/invariant_kernel/kernels/": { "en": "Kernels", "zh": "GPU 算子" },
+      "src/invariant_kernel/kernels/common/": { "en": "Shared kernels", "zh": "公共算子" },
+      "src/invariant_kernel/kernels/common/linear/": { "en": "Fixed & TP linear", "zh": "固定与 TP Linear" },
+      "src/invariant_kernel/ops/": { "en": "Functional ops", "zh": "对外算子 API" },
+      "src/invariant_kernel/nn/": { "en": "nn.Module", "zh": "模块封装" },
+      "tests/": { "en": "Tests", "zh": "测试" },
+      "tests/kernels/": { "en": "Kernel tests", "zh": "算子 0-ULP 测试" },
+      "docs/": { "en": "Docs", "zh": "文档" },
+      "docs/benchmarks/": { "en": "Benchmarks", "zh": "性能基准" },
+      "docs/implementation/": { "en": "Invariants", "zh": "常量与边界" },
+      "docs/optimizations/": { "en": "Optimizations", "zh": "优化目录" }
     },
     "files": [
       {
@@ -284,8 +209,8 @@
         "cat": "core",
         "badge": { "en": "Core", "zh": "核心" },
         "desc": {
-          "en": "#13/#15/#16: Admit SM90 TP1/2/4/8 via Triton leaves + NCCL; add M≤32 fused-pair dispatch and M≥1024 sharded all-to-all tree reduction",
-          "zh": "#13/#15/#16：放开 SM90 TP1/2/4/8（Triton 叶子 + NCCL），新增 M≤32 双叶融合分发与 M≥1024 分片 all-to-all 归约树"
+          "en": "Admit SM90 TP1–8 (Triton + NCCL); add M≤32 fused-pair and M≥1024 sharded A2A tree",
+          "zh": "放开 SM90 TP1–8（Triton + NCCL）；新增小批双叶融合与大批分片 A2A 树"
         }
       },
       {
@@ -293,8 +218,8 @@
         "cat": "core",
         "badge": { "en": "Core", "zh": "核心" },
         "desc": {
-          "en": "#13/#16: Add in-place output= buffer, extract _fixed_dot_tile, add PAIR=True fused 2-leaf BF16 reduction and 128×128×64 tile for aligned M≥512",
-          "zh": "#13/#16：新增原地 output= 写入、抽取 _fixed_dot_tile，实现 PAIR=True 双叶 BF16 融合与对齐 M≥512 的 128×128×64 大 tile"
+          "en": "Add in-place output=, PAIR=True 2-leaf BF16 fusion, and 128×128×64 tile for M≥512",
+          "zh": "新增原地 output=、PAIR=True 双叶融合与 M≥512 的 128×128×64 大 tile"
         }
       },
       {
@@ -302,8 +227,8 @@
         "cat": "core",
         "badge": { "en": "API", "zh": "入口" },
         "desc": {
-          "en": "#13/#15: Relax tp_row_parallel_linear device guard to allow SM90 or SM100 CUDA tensors and update docstring",
-          "zh": "#13/#15：将 tp_row_parallel_linear 的设备校验放宽到 SM90 或 SM100 CUDA 张量并更新文档说明"
+          "en": "Allow SM90 or SM100 in tp_row_parallel_linear and update docstring",
+          "zh": "tp_row_parallel_linear 入口放宽至 SM90/SM100 并更新说明"
         }
       },
       {
@@ -311,8 +236,8 @@
         "cat": "core",
         "badge": "",
         "desc": {
-          "en": "#13/#15: Update InvariantTPRowParallelLinear docstring to note SM90 TP1/2/4/8 NCCL support (no code change)",
-          "zh": "#13/#15：仅更新 InvariantTPRowParallelLinear 类说明补充 SM90 TP1/2/4/8 NCCL 支持（无逻辑改动）"
+          "en": "Docstring-only update noting SM90 TP1–8 support",
+          "zh": "仅更新类文档注明支持 SM90 TP1–8"
         }
       },
       {
@@ -320,8 +245,8 @@
         "cat": "test",
         "badge": { "en": "Test", "zh": "单测" },
         "desc": {
-          "en": "#13/#15/#16: Add CPU dispatch/sharded-tree unit tests and SM90 multi-GPU NCCL 0-ULP, residual, autograd, and CUDA Graph replay tests",
-          "zh": "#13/#15/#16：新增 CPU 分发与分片树单测，以及 SM90 多卡 NCCL 0-ULP、residual、反向与 CUDA Graph 重放测试"
+          "en": "Add CPU dispatch/sharded-tree unit tests and SM90 multi-GPU 0-ULP + graph replay tests",
+          "zh": "补 CPU 分发/分片树单测与 SM90 多卡 0-ULP / 图重放测试"
         }
       },
       {
@@ -329,8 +254,8 @@
         "cat": "test",
         "badge": "",
         "desc": {
-          "en": "#13/#15: Register 2/4/8 SM90 GPU NCCL skip reasons in alphabetical order for non-Hopper CI runners",
-          "zh": "#13/#15：按字典序登记 2/4/8 卡 SM90 NCCL 跳过理由，适配非 Hopper 环境 CI"
+          "en": "Register 2/4/8 SM90 GPU skip reasons for non-Hopper CI",
+          "zh": "登记 2/4/8 卡 SM90 跳过理由"
         }
       },
       {
@@ -338,8 +263,8 @@
         "cat": "doc",
         "badge": "",
         "desc": {
-          "en": "#13/#15/#16: Document standalone Hopper BF16 TP linear scope, leaf rules, graph capture requirement, and NCCL all-to-all requirement",
-          "zh": "#13/#15/#16：说明独立 Hopper BF16 TP linear 支持边界、叶子约束、图捕获前置与 NCCL all-to-all 依赖"
+          "en": "Document SM90 standalone TP linear scope and all-to-all requirement",
+          "zh": "写明独立 SM90 TP linear 边界与 all-to-all 依赖"
         }
       },
       {
@@ -347,8 +272,8 @@
         "cat": "doc",
         "badge": "",
         "desc": {
-          "en": "#16: Record paired SM90 TP4 operator benchmark (M=17 eager -37%, CUDA Graph -10% vs gather baseline)",
-          "zh": "#16：记录 SM90 TP4 成对算子基准数据（M=17 eager 降 ~37%、CUDA Graph 降 ~10%）"
+          "en": "Record SM90 TP4 operator speedup (M=17 eager -37%, graph -10%)",
+          "zh": "记录 SM90 TP4 算子提速数据（M=17 eager -37%、graph -10%）"
         }
       },
       {
@@ -356,8 +281,8 @@
         "cat": "doc",
         "badge": "",
         "desc": {
-          "en": "#16: Record frozen SM90 dispatch cutoffs (M≥512 tile, M≤32 fused pair, M≥1024 sharded tree)",
-          "zh": "#16：登记 SM90 分发阈值常量（M≥512 大 tile、M≤32 双叶融合、M≥1024 分片树）"
+          "en": "Record frozen SM90 cutoffs (M≤32, M≥512, M≥1024)",
+          "zh": "登记 SM90 分发阈值常量（M≤32 / M≥512 / M≥1024）"
         }
       },
       {
@@ -365,8 +290,8 @@
         "cat": "doc",
         "badge": "",
         "desc": {
-          "en": "#16: Summarize SM90 BF16 TP linear techniques, 16-vs-32 row cutoff ablation, and test evidence",
-          "zh": "#16：记录 SM90 BF16 TP linear 优化机制、16 vs 32 行阈值消融与测试依据"
+          "en": "Summarize SM90 TP linear optimizations and 16-vs-32 cutoff ablation",
+          "zh": "记录 SM90 优化原理与 16 vs 32 行阈值消融"
         }
       },
       {
@@ -374,8 +299,8 @@
         "cat": "doc",
         "badge": "",
         "desc": {
-          "en": "#16: Add lookup link to the new SM90 BF16 TP linear optimization section",
-          "zh": "#16：在优化总索引中补一条指向 SM90 BF16 TP linear 小节的导航链接"
+          "en": "Add lookup link to SM90 BF16 TP linear section",
+          "zh": "补一条指向 SM90 优化小节的导航链接"
         }
       }
     ]
